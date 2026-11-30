@@ -45,7 +45,10 @@ void main() {
         ),
       );
       expect(within.pool.value, 0);
-      expect((walk(reach + 1) as MoveRefused).reason, MoveRefusal.notEnoughAp);
+      expect(
+        (walk(reach + 1) as MovementRefused).reason,
+        MoveRefusal.notEnoughAp,
+      );
     });
 
     test('MAP-20 a unit with no AP left does not move', () {
@@ -57,7 +60,7 @@ void main() {
         speedMps: 5,
       );
 
-      expect((refused as MoveRefused).reason, MoveRefusal.notEnoughAp);
+      expect((refused as MovementRefused).reason, MoveRefusal.notEnoughAp);
     });
 
     test('MAP-20 COMBAT-02 it moves again once it has recovered the AP', () {

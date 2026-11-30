@@ -1,6 +1,6 @@
 import 'package:battle_rules/src/ap/ap_pool.dart';
 
-/// The outcome of a move order: [Movement] or [MoveRefused].
+/// The outcome of a move order: [Movement] or [MovementRefused].
 sealed class MoveResult {
   const new();
 }
@@ -29,11 +29,11 @@ enum MoveRefusal {
   notEnoughAp,
 }
 
-/// {@template move_refused}
+/// {@template movement_refused}
 /// The move is refused, for [reason]: the mover stays.
 /// {@endtemplate}
-final class MoveRefused extends MoveResult {
-  /// {@macro move_refused}
+final class MovementRefused extends MoveResult {
+  /// {@macro movement_refused}
   const new(this.reason);
 
   /// Why.
@@ -61,7 +61,7 @@ MoveResult moveAlong({
     );
   }
   final paid = pool.pay(costAp, start);
-  if (paid == null) return const MoveRefused(MoveRefusal.notEnoughAp);
+  if (paid == null) return const MovementRefused(MoveRefusal.notEnoughAp);
   return Movement(
     arrivesAt:
         start +

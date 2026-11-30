@@ -61,7 +61,7 @@ HqMoveResult moveHq({
     path: route,
   )) {
     final Movement movement => HqMove(movement: movement, endedByUnit: blocked),
-    MoveRefused(:final reason) => HqMoveRefused(reason),
+    MovementRefused(:final reason) => HqMoveRefused(reason),
   };
 }
 

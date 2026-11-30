@@ -388,7 +388,7 @@ final class _Run {
       start: start,
       path: order.path,
     )) {
-      case MoveRefused(:final reason):
+      case MovementRefused(:final reason):
         _log(start, '${order.unit} cannot move: ${reason.name}');
         return;
       case final Movement moved:

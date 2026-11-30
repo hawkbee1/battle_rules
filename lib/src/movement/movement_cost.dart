@@ -181,7 +181,7 @@ final class MovementCost {
     required List<PathSample> path,
   }) {
     final cost = ofPath(mover, path);
-    if (cost == null) return const MoveRefused(MoveRefusal.impassable);
+    if (cost == null) return const MovementRefused(MoveRefusal.impassable);
     return moveAlong(
       pool: pool,
       start: start,

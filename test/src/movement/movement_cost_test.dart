@@ -247,7 +247,7 @@ void main() {
       );
 
       // 1 AP on grass, then 2 AP in mud.
-      expect((walk(2.9) as MoveRefused).reason, MoveRefusal.notEnoughAp);
+      expect((walk(2.9) as MovementRefused).reason, MoveRefusal.notEnoughAp);
       expect((walk(3) as Movement).pool.value, 0);
     });
 
@@ -264,7 +264,7 @@ void main() {
           pool: pool,
           start: Duration.zero,
           path: [_sample('grass'), _sample('lake')],
-        ) as MoveRefused).reason,
+        ) as MovementRefused).reason,
         MoveRefusal.impassable,
       );
     });
