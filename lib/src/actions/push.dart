@@ -107,11 +107,11 @@ final class PushingRules {
       return const ActionRefused(ActionRefusal.notInActions);
     }
     if (team != pot.owner) return const ActionRefused(ActionRefusal.notOwner);
-    final paid = pool.payWhenReady(push.contributionAp, now);
-    if (paid == null) return const ActionRefused(ActionRefusal.costAboveApMax);
+    final paid = pool.pay(push.contributionAp, now);
+    if (paid == null) return const ActionRefused(ActionRefusal.notEnoughAp);
     return PushContributed(
-      at: paid.at,
-      pool: paid.pool,
+      at: now,
+      pool: paid,
       pot: PushPot(owner: pot.owner, ap: pot.ap + push.contributionAp),
     );
   }

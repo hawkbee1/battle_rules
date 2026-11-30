@@ -1,6 +1,7 @@
 import 'package:battle_rules/src/actions/action_result.dart';
 import 'package:battle_rules/src/actions/push.dart';
 import 'package:battle_rules/src/ap/ap_pool.dart';
+import 'package:battle_rules/src/ap/movement.dart';
 import 'package:battle_rules/src/combat/damage.dart';
 import 'package:battle_rules/src/combat/hit_chance.dart';
 import 'package:battle_rules/src/combat/seeded_random.dart';
@@ -380,17 +381,21 @@ final class _Run {
       return;
     }
     final mover = Mover.unit(unit.type, flying: unit.spec.flying);
-    final cost = movementCost.ofPath(mover, order.path);
-    final movement = movementCost.move(
+    final Movement movement;
+    switch (movementCost.move(
       mover: mover,
       pool: unit.pool,
       start: start,
       path: order.path,
-    );
-    if (cost == null || movement == null) {
-      _log(start, '${order.unit} cannot move: impassable');
-      return;
+    )) {
+      case MoveRefused(:final reason):
+        _log(start, '${order.unit} cannot move: ${reason.name}');
+        return;
+      case final Movement moved:
+        movement = moved;
     }
+    // An accepted move has a price.
+    final cost = movementCost.ofPath(mover, order.path)!;
     final length = order.path.fold<double>(
       0,
       (sum, sample) => sum + sample.lengthM,

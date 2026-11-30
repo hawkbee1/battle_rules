@@ -126,51 +126,48 @@ void main() {
       expect(pending.apAt(_hour), 0);
     });
 
-    test('COMBAT-06 paid actions ordered together run one after another', () {
-      final first = _pool(1).payWhenReady(4, Duration.zero)!;
-      final second = first.pool.payWhenReady(2, Duration.zero)!;
-
-      expect(first.at, _hour * 1.5);
-      expect(second.at, _hour * 2.5);
-      expect(second.pool.value, 0);
-    });
-
-    group('readyAt', () {
-      test('is now when the pool holds the cost', () {
-        expect(_pool(4).readyAt(4, Duration.zero), Duration.zero);
-      });
-
-      test('COMBAT-06 waits for the missing AP to come back', () {
-        expect(_pool(1).readyAt(4, Duration.zero), _hour * 1.5);
-        // At 1 h the pool holds 3 AP: half an hour more for the fourth.
-        expect(_pool(1).readyAt(4, _hour), const Duration(minutes: 90));
-      });
-
-      test('is null for a cost above the maximum', () {
-        expect(_pool(10).readyAt(10.5, Duration.zero), isNull);
-      });
-    });
-
-    group('payWhenReady', () {
+    group('pay', () {
       test('pays at once and keeps the rest', () {
-        final paid = _pool(6).payWhenReady(4, Duration.zero)!;
+        final paid = _pool(6).pay(4, Duration.zero)!;
 
-        expect(paid.at, Duration.zero);
-        expect(paid.pool.value, 2);
-        expect(paid.pool.updatedAt, Duration.zero);
+        expect(paid.value, 2);
+        expect(paid.updatedAt, Duration.zero);
       });
 
-      test('COMBAT-06 waits, then pays and leaves the pool empty', () {
-        final paid = _pool(1).payWhenReady(4, Duration.zero)!;
-
-        expect(paid.at, _hour * 1.5);
-        expect(paid.pool.value, 0);
-        expect(paid.pool.updatedAt, _hour * 1.5);
+      test('COMBAT-06 refuses a cost the pool does not hold now', () {
+        expect(_pool(3.9).pay(4, Duration.zero), isNull);
       });
 
-      test('is null for a cost above the maximum', () {
-        expect(_pool(10).payWhenReady(11, Duration.zero), isNull);
+      test('COMBAT-06 pays once the missing AP have come back', () {
+        // 1 AP and one every half hour: 4 AP at 1.5 h.
+        expect(_pool(1).pay(4, _hour), isNull);
+        final paid = _pool(1).pay(4, _hour * 1.5)!;
+
+        expect(paid.value, 0);
+        expect(paid.updatedAt, _hour * 1.5);
       });
+
+      test('COMBAT-06 orders given together share the AP the unit has', () {
+        final first = _pool(5).pay(4, Duration.zero)!;
+
+        expect(first.pay(2, Duration.zero), isNull);
+        expect(first.pay(1, Duration.zero)!.value, 0);
+      });
+
+      test(
+        'before a pending payment it pays from what that payment spares',
+        () {
+          final pending = ApPool(
+            max: 10,
+            recoveryDelayS: 1800,
+            value: 3,
+            updatedAt: _hour,
+          );
+          final paid = pending.pay(1, Duration.zero)!;
+
+          expect(paid.apAt(_hour), 2);
+        },
+      );
     });
 
     test('withValue keeps the maximum and the rate', () {

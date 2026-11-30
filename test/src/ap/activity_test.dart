@@ -110,24 +110,28 @@ void main() {
       );
     });
 
-    test('COMBAT-06 a paid action waits until the unit has enough AP', () {
+    test("COMBAT-06 refuses a paid action beyond the unit's AP, and starts it "
+        'once the AP have recovered', () {
       final delayS = data.battle.ap.recoveryDelayS;
       final empty = fullPool(soldier).withValue(0, Duration.zero);
-      final start = started(
-        startActivity(
-          unit: soldier,
-          pool: empty,
-          activity: Shot(rifle),
-          now: Duration.zero,
-        ),
+      ActivityStart shootAt(Duration now) => startActivity(
+        unit: soldier,
+        pool: empty,
+        activity: Shot(rifle),
+        now: now,
       );
-      final wait = Duration(
+      final recovered = Duration(
         microseconds:
             (rifle.apPerShot * delayS * Duration.microsecondsPerSecond).ceil(),
       );
 
-      expect(start.at, wait);
-      expect(start.pool.value, 0);
+      expect(
+        (shootAt(Duration.zero) as ActivityRefused).reason,
+        Refusal.notEnoughAp,
+      );
+      final start = started(shootAt(recovered));
+      expect(start.at, recovered);
+      expect(start.pool.value, closeTo(0, 1e-9));
     });
 
     test('UNIT-38 refuses a role action the unit type does not list', () {
@@ -159,7 +163,7 @@ void main() {
         now: Duration.zero,
       );
 
-      expect((start as ActivityRefused).reason, Refusal.costAboveApMax);
+      expect((start as ActivityRefused).reason, Refusal.notEnoughAp);
     });
   });
 }

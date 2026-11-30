@@ -142,8 +142,8 @@ enum WeaponRefusal {
   /// The dropped weapon has vanished (COMBAT-31).
   weaponGone,
 
-  /// It costs more AP than the unit's pool can ever hold.
-  costAboveApMax,
+  /// It costs more AP than the unit has now (COMBAT-06, decision 245).
+  notEnoughAp,
 }
 
 /// The outcome of a weapon order.
@@ -206,12 +206,13 @@ final class Armory {
 
   /// Fires one shot, ordered at battle time [now] (COMBAT-04, COMBAT-32).
   ///
-  /// The shot waits for the weapon to be free, for its rate of fire
-  /// (`rate_of_fire_rpm`, except a 1-round weapon) and for `ap_per_shot`
-  /// AP. A 1-round weapon needs
-  /// a reload after each shot, so it fires once per `reload_time_s`
-  /// (COMBAT-56). Refused with no weapon (COMBAT-13), no magazine in, an
-  /// empty magazine, or a cost above the pool's maximum.
+  /// It pays `ap_per_shot` AP at the order, and is refused when the unit
+  /// has fewer now (COMBAT-06, decision 245). The shot then waits for the
+  /// weapon to be free and for its rate of fire (`rate_of_fire_rpm`, except
+  /// a 1-round weapon), never for AP (Q-CBT-41). A 1-round weapon needs a
+  /// reload after each shot, so it fires once per `reload_time_s`
+  /// (COMBAT-56). Refused with no weapon (COMBAT-13), no magazine in or an
+  /// empty magazine.
   WeaponResult fire({
     required WeaponState state,
     required ApPool pool,
@@ -224,13 +225,13 @@ final class Armory {
       return const WeaponRefused(WeaponRefusal.emptyMagazine);
     }
     final free = _latest([now, state.busyUntil, state.nextShotAt]);
-    final paid = pool.payWhenReady(weapon.apPerShot, free);
+    final paid = pool.pay(weapon.apPerShot, now);
     if (paid == null) {
-      return const WeaponRefused(WeaponRefusal.costAboveApMax);
+      return const WeaponRefused(WeaponRefusal.notEnoughAp);
     }
     return WeaponDone(
-      at: paid.at,
-      pool: paid.pool,
+      at: free,
+      pool: paid,
       state: state._with(
         weapon: weapon,
         rounds: state.rounds - 1,
@@ -238,9 +239,8 @@ final class Armory {
         // A 1-round weapon does not use its rate of fire: its reload sets
         // the time between shots (COMBAT-56).
         nextShotAt: weapon.magazineCapacity == 1
-            ? paid.at
-            : paid.at +
-                  _seconds(Duration.secondsPerMinute / weapon.rateOfFireRpm),
+            ? free
+            : free + _seconds(Duration.secondsPerMinute / weapon.rateOfFireRpm),
       ),
     );
   }
@@ -357,14 +357,14 @@ final class Armory {
     if (!unit.weapons.allowed.contains(dropped.weapon.id)) {
       return const WeaponRefused(WeaponRefusal.notAllowed);
     }
-    final paid = pool.payWhenReady(combat.droppedWeapons.pickupAp, now);
+    final paid = pool.pay(combat.droppedWeapons.pickupAp, now);
     if (paid == null) {
-      return const WeaponRefused(WeaponRefusal.costAboveApMax);
+      return const WeaponRefused(WeaponRefusal.notEnoughAp);
     }
     return WeaponDone(
-      at: paid.at,
-      pool: paid.pool,
-      dropped: drop(state, paid.at),
+      at: now,
+      pool: paid,
+      dropped: drop(state, now),
       state: state._with(weapon: dropped.weapon, rounds: 0, loaded: false),
     );
   }

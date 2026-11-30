@@ -57,16 +57,20 @@ void main() {
       );
     });
 
-    test('COMBAT-06 a build waits until the unit has the AP', () {
-      final build = started(
-        rules.startBuild(
-          unit: units.unitTypes['engineer']!,
-          structure: 'wall',
-          pool: _pool(2),
-          now: Duration.zero,
-        ),
+    test("COMBAT-06 refuses a build beyond the unit's AP, and starts it once "
+        'the AP have recovered', () {
+      ActionResult buildAt(Duration now) => rules.startBuild(
+        unit: units.unitTypes['engineer']!,
+        structure: 'wall',
+        pool: _pool(2),
+        now: now,
       );
 
+      expect(
+        refusal(buildAt(const Duration(hours: 4))),
+        ActionRefusal.notEnoughAp,
+      );
+      final build = started(buildAt(const Duration(hours: 5)));
       expect(build.at, const Duration(hours: 5));
       expect(build.pool.value, 0);
     });
@@ -81,7 +85,7 @@ void main() {
             now: Duration.zero,
           ),
         ),
-        ActionRefusal.costAboveApMax,
+        ActionRefusal.notEnoughAp,
       );
     });
   });
@@ -219,7 +223,7 @@ void main() {
     test('refuses a heal that costs more than the pool can hold', () {
       expect(
         refusal(heal(const Health(current: 1, max: 9), pool: _pool(1, max: 5))),
-        ActionRefusal.costAboveApMax,
+        ActionRefusal.notEnoughAp,
       );
     });
   });

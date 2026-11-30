@@ -218,37 +218,37 @@ void main() {
         pool: pool,
         start: Duration.zero,
         path: [_sample('grass', length: 20)],
-      )!;
+      ) as Movement;
       final mud = cost.move(
         mover: walker,
         pool: pool,
         start: Duration.zero,
         path: [_sample('mud', slope: 20, length: 20)],
-      )!;
+      ) as Movement;
 
       expect(grass.arrivesAt, const Duration(seconds: 10));
       expect(mud.arrivesAt, const Duration(seconds: 10));
       expect(mud.pool.value, lessThan(grass.pool.value));
     });
 
-    test('COMBAT-06 with no AP left a mover goes as fast as its AP come '
-        'back', () {
-      final empty = ApPool(
+    test('COMBAT-06 MAP-20 prices the whole path and refuses it when it '
+        'costs more than the mover has', () {
+      ApPool holding(double ap) => ApPool(
         max: 10,
         recoveryDelayS: 900,
-        value: 0,
+        value: ap,
         updatedAt: Duration.zero,
       );
-      final moved = cost.move(
+      MoveResult walk(double ap) => cost.move(
         mover: walker,
-        pool: empty,
+        pool: holding(ap),
         start: Duration.zero,
         path: [_sample('grass'), _sample('mud')],
-      )!;
+      );
 
-      // 1 AP, then 2 AP, at 4 AP per hour.
-      expect(moved.arrivesAt, const Duration(minutes: 45));
-      expect(moved.pool.value, 0);
+      // 1 AP on grass, then 2 AP in mud.
+      expect((walk(2.9) as MoveRefused).reason, MoveRefusal.notEnoughAp);
+      expect((walk(3) as Movement).pool.value, 0);
     });
 
     test('an impassable path does not move', () {
@@ -259,13 +259,13 @@ void main() {
       );
 
       expect(
-        cost.move(
+        (cost.move(
           mover: walker,
           pool: pool,
           start: Duration.zero,
           path: [_sample('grass'), _sample('lake')],
-        ),
-        isNull,
+        ) as MoveRefused).reason,
+        MoveRefusal.impassable,
       );
     });
   });

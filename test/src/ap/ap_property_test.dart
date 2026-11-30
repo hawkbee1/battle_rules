@@ -38,15 +38,21 @@ void main() {
           _ => null as Activity?,
         };
         if (activity == null) {
-          final move = moveAlong(
-            pool: pool,
-            start: now,
-            lengthM: random.nextDouble() * 50,
-            apPerM: unit.stats.apPerM * (0.5 + random.nextDouble() * 3),
-            speedMps: unit.stats.moveSpeed,
-          );
-          expect(move.arrivesAt, greaterThanOrEqualTo(now));
-          (pool, now) = (move.pool, move.arrivesAt);
+          final lengthM = random.nextDouble() * 50;
+          if (moveAlong(
+                pool: pool,
+                start: now,
+                lengthM: lengthM,
+                costAp:
+                    lengthM *
+                    unit.stats.apPerM *
+                    (0.5 + random.nextDouble() * 3),
+                speedMps: unit.stats.moveSpeed,
+              )
+              case Movement(:final arrivesAt, pool: final after)) {
+            expect(arrivesAt, greaterThanOrEqualTo(now));
+            (pool, now) = (after, arrivesAt);
+          }
         } else if (startActivity(
               unit: unit,
               pool: pool,

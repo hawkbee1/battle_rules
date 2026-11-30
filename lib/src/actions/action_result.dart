@@ -33,8 +33,8 @@ enum ActionRefusal {
   /// Only the team that owns a relic pushes it (RELIC-19).
   notOwner,
 
-  /// It costs more AP than the unit's pool can ever hold.
-  costAboveApMax,
+  /// It costs more AP than the unit has now (COMBAT-06, decision 245).
+  notEnoughAp,
 }
 
 /// The outcome of a role action order.
