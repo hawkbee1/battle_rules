@@ -168,30 +168,26 @@ final class MovementCost {
     return total;
   }
 
-  /// Moves [mover] along [path] from battle time [start], paying from its
-  /// AP [pool]; null when a sample is impassable, and then it does not
-  /// move.
+  /// Moves [mover] along [path] from battle time [start], paying the whole
+  /// path from its AP [pool] at once (COMBAT-06, MAP-20, decision 245).
   ///
-  /// It goes at its speed on any terrain and slope (decision 180); with no
-  /// AP left it goes as fast as its AP come back (COMBAT-06).
-  Movement? move({
+  /// Refused when a sample is impassable, or when the path costs more AP
+  /// than the pool holds at [start]: then it does not move. It goes at its
+  /// speed on any terrain and slope (decision 180).
+  MoveResult move({
     required Mover mover,
     required ApPool pool,
     required Duration start,
     required List<PathSample> path,
   }) {
-    final perMetre = [for (final sample in path) ofSample(mover, sample)];
-    if (perMetre.contains(null)) return null;
-    var movement = Movement(arrivesAt: start, pool: pool);
-    for (final (index, sample) in path.indexed) {
-      movement = moveAlong(
-        pool: movement.pool,
-        start: movement.arrivesAt,
-        lengthM: sample.lengthM,
-        apPerM: perMetre[index]!,
-        speedMps: mover.speedMps,
-      );
-    }
-    return movement;
+    final cost = ofPath(mover, path);
+    if (cost == null) return const MovementRefused(MoveRefusal.impassable);
+    return moveAlong(
+      pool: pool,
+      start: start,
+      lengthM: path.fold(0, (sum, sample) => sum + sample.lengthM),
+      costAp: cost,
+      speedMps: mover.speedMps,
+    );
   }
 }

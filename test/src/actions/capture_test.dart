@@ -143,16 +143,22 @@ void main() {
     expect(refusal(contribute(unit: 'radio')), ActionRefusal.notInActions);
   });
 
-  test('COMBAT-06 a contribution waits until the unit has the AP', () {
-    final added = done(contribute(pool: _pool(1)));
+  test("COMBAT-06 refuses a contribution beyond the unit's AP, and takes it "
+      'once the AP have recovered', () {
+    expect(refusal(contribute(pool: _pool(1))), ActionRefusal.notEnoughAp);
 
+    // 4 AP at 1 AP per hour from 1 AP.
+    final added = done(
+      contribute(pool: _pool(1), now: const Duration(hours: 3)),
+    );
     expect(added.at, const Duration(hours: 3));
+    expect(added.pool.value, 0);
   });
 
   test('refuses a contribution that costs more than the pool can hold', () {
     expect(
       refusal(contribute(pool: _pool(3, max: 3))),
-      ActionRefusal.costAboveApMax,
+      ActionRefusal.notEnoughAp,
     );
   });
 

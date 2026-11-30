@@ -81,8 +81,8 @@ enum DeployRefusal {
   /// instead (HQ-36, HQ-39).
   blockedByEnemy,
 
-  /// It costs more AP than the unit's pool can ever hold.
-  costAboveApMax,
+  /// It costs more AP than the unit has now (COMBAT-06, decision 245).
+  notEnoughAp,
 }
 
 /// The outcome of a deployment order (HQ-33).
@@ -212,9 +212,8 @@ final class StorageRules {
   /// Only a stored unit deploys, next to its storage place, paying
   /// `deploy_ap`. A locked section ([lockedUntil]) or an enemy at
   /// [nearestEnemyM] within `deploy_block_radius_m` blocks it, with no
-  /// fallback to another portal. Like any paid action it waits until the
-  /// pool holds its AP (COMBAT-06); the host checks the block and the lock
-  /// again when the wait ends.
+  /// fallback to another portal. Like any paid action it is refused when
+  /// the unit has fewer AP now (COMBAT-06, decision 245).
   DeployOrder deploy({
     required UnitLocation location,
     required ApPool pool,
@@ -231,9 +230,9 @@ final class StorageRules {
     if (blocks(nearestEnemyM)) {
       return const DeployRefused(DeployRefusal.blockedByEnemy);
     }
-    final paid = pool.payWhenReady(_storage.deployAp, now);
-    if (paid == null) return const DeployRefused(DeployRefusal.costAboveApMax);
-    return DeployStarts(at: paid.at, pool: paid.pool);
+    final paid = pool.pay(_storage.deployAp, now);
+    if (paid == null) return const DeployRefused(DeployRefusal.notEnoughAp);
+    return DeployStarts(at: now, pool: paid);
   }
 
   /// A unit of [type] of a dead commander's section, at battle time [at]

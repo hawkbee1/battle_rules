@@ -76,7 +76,7 @@ weapon_swap:
   time_s: 6
 
 ap:
-  at_zero: act_at_regen_rate
+  at_zero: refuse
   costs_ap: [shot, move]
   time_only: [reload, unload]
 

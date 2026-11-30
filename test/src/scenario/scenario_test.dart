@@ -162,7 +162,7 @@ void main() {
         ),
       );
 
-      expect(report.events, ['t=0.0s c1 cannot fire: costAboveApMax']);
+      expect(report.events, ['t=0.0s c1 cannot fire: notEnoughAp']);
     });
 
     test('COMBAT-12 artillery cannot target a position nobody reports', () {
@@ -201,6 +201,21 @@ void main() {
       expect(report.events.first, endsWith('s1 moves 12.0 m for 15.00 AP'));
       expect(report.events.last, 't=60.0s s1 cannot move: impassable');
       expect(report.summary.apUsed, 15);
+    });
+
+    test('COMBAT-06 MAP-20 a move beyond the AP left fails', () {
+      final report = play(
+        _scenario(
+          '  s1: { type: soldier, team: red, position: 0 }',
+          '  - { at_s: 0, order: move, unit: s1, path: '
+              '[{ terrain: grass, length: 25 }] }\n'
+              '  - { at_s: 60, order: move, unit: s1, path: '
+              '[{ terrain: grass, length: 10 }] }',
+        ),
+      );
+
+      expect(report.events.last, 't=60.0s s1 cannot move: notEnoughAp');
+      expect(report.summary.apUsed, 25);
     });
 
     test('a unit with a loaded weapon that forbids moving does not move', () {

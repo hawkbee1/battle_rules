@@ -3,7 +3,7 @@ import 'package:battle_rules/src/data/combat_data.dart';
 import 'package:battle_rules/src/data/units_data.dart';
 
 /// Something a unit starts that costs AP or only time (COMBAT-04,
-/// COMBAT-05). Movement, paid metre by metre, is `moveAlong`.
+/// COMBAT-05). Movement, paid for its whole path, is `moveAlong`.
 sealed class Activity {
   const new();
 }
@@ -83,8 +83,8 @@ enum Refusal {
   /// The unit's type does not list the role action (UNIT-38).
   notInActions,
 
-  /// It costs more AP than the pool can ever hold.
-  costAboveApMax,
+  /// It costs more AP than the unit has now (COMBAT-06, decision 245).
+  notEnoughAp,
 }
 
 /// When an activity starts, or why it does not.
@@ -121,10 +121,9 @@ final class ActivityRefused extends ActivityStart {
 /// AP [pool].
 ///
 /// A time-only action starts at once and leaves the pool as it is
-/// (COMBAT-05). A paid action waits until the pool holds its AP, then pays
-/// them (COMBAT-04, COMBAT-06). A role action the unit's type does not list
-/// is refused (UNIT-38), and so is an action that costs more than the
-/// pool's maximum.
+/// (COMBAT-05). A paid action pays its AP at once (COMBAT-04); one that
+/// costs more than the unit has now is refused (COMBAT-06, decision 245),
+/// and so is a role action the unit's type does not list (UNIT-38).
 ActivityStart startActivity({
   required UnitType unit,
   required ApPool pool,
@@ -137,8 +136,8 @@ ActivityStart startActivity({
     case RoleActionStart(:final action) when !unit.actions.contains(action):
       return const ActivityRefused(Refusal.notInActions);
     case PaidAction(:final ap):
-      final paid = pool.payWhenReady(ap, now);
-      if (paid == null) return const ActivityRefused(Refusal.costAboveApMax);
-      return ActivityStarts(at: paid.at, pool: paid.pool);
+      final paid = pool.pay(ap, now);
+      if (paid == null) return const ActivityRefused(Refusal.notEnoughAp);
+      return ActivityStarts(at: now, pool: paid);
   }
 }

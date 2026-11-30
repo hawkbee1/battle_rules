@@ -179,11 +179,12 @@ void main() {
       expect(order.pool.apAt(_hour), 14);
     });
 
-    test('HQ-34 COMBAT-06 a stored unit short of AP deploys once it has '
-        'recovered them', () {
-      final order = deploy(from: pool(2)) as DeployStarts;
+    test('HQ-34 COMBAT-06 a stored unit short of AP is refused, and deploys '
+        'once it has recovered them', () {
+      expect(deployRefusal(deploy(from: pool(2))), DeployRefusal.notEnoughAp);
 
       // 4 AP missing at 2 AP per hour.
+      final order = deploy(from: pool(2), now: _hour * 2) as DeployStarts;
       expect(order.at, _hour * 2);
       expect(order.pool.apAt(_hour * 2), 0);
     });
@@ -200,7 +201,7 @@ void main() {
             ),
           ),
         ),
-        DeployRefusal.costAboveApMax,
+        DeployRefusal.notEnoughAp,
       );
     });
 
@@ -539,17 +540,21 @@ void main() {
         units: [(type('commander'), resurrected.condition.location)],
         byCommanderDeath: true,
       );
-      final order = storage.deploy(
+      DeployOrder deployAt(Duration now) => storage.deploy(
         location: resurrected.condition.location,
         pool: resurrected.condition.pool,
-        now: _hour,
+        now: now,
         nearestEnemyM: null,
         lockedUntil: lockedUntil,
-      ) as DeployStarts;
+      );
 
       expect(lockedUntil, isNull);
       // ap_loss_share 1.0 leaves 0 AP, back at 1 AP per hour.
-      expect(order.at, _hour * 11);
+      expect(
+        (deployAt(_hour * 11 - _microsecond) as DeployRefused).reason,
+        DeployRefusal.notEnoughAp,
+      );
+      expect((deployAt(_hour * 11) as DeployStarts).at, _hour * 11);
       expect(resurrected.condition.morale, 30);
       expect(resurrected.xp.unspent, 300);
       expect(resurrected.xp.earned, 900);

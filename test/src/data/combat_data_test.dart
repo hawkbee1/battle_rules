@@ -138,7 +138,7 @@ void main() {
     });
 
     test('reads what costs AP and what costs only time', () {
-      expect(combat.ap.atZero, 'act_at_regen_rate');
+      expect(combat.ap.atZero, 'refuse');
       expect(combat.ap.costsAp, ['shot', 'move']);
       expect(combat.ap.timeOnly, ['reload', 'unload']);
     });

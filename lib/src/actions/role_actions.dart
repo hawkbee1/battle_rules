@@ -151,20 +151,21 @@ final class RoleActionRules {
   /// HP a finished repair restores (`actions.repair.hp_restored`).
   double get repairHp => combat.actions.repair.hpRestored;
 
-  /// Starts or resumes [action], ordered at battle time [now]: it waits
-  /// for the AP of the part left, pays them, then runs (COMBAT-06,
-  /// COMBAT-09). Any unit may resume it.
+  /// Starts or resumes [action], ordered at battle time [now]: it pays the
+  /// AP of the part left up front, then runs (COMBAT-07, COMBAT-09);
+  /// refused when the unit has fewer AP now (COMBAT-06, decision 245). Any
+  /// unit may resume it.
   ActionResult resume({
     required TimedAction action,
     required ApPool pool,
     required Duration now,
   }) {
-    final paid = pool.payWhenReady(action.remainingAp, now);
-    if (paid == null) return const ActionRefused(ActionRefusal.costAboveApMax);
+    final paid = pool.pay(action.remainingAp, now);
+    if (paid == null) return const ActionRefused(ActionRefusal.notEnoughAp);
     return TimedActionStarted(
-      at: paid.at,
-      pool: paid.pool,
-      action: action._startedAt(paid.at),
+      at: now,
+      pool: paid,
+      action: action._startedAt(now),
     );
   }
 
@@ -184,13 +185,9 @@ final class RoleActionRules {
     }
     final refusal = _targetRefusal(target);
     if (refusal != null) return ActionRefused(refusal);
-    final paid = pool.payWhenReady(unit.role.healAp!, now);
-    if (paid == null) return const ActionRefused(ActionRefusal.costAboveApMax);
-    return Healed(
-      at: paid.at,
-      pool: paid.pool,
-      health: health.healed(unit.role.heal!),
-    );
+    final paid = pool.pay(unit.role.healAp!, now);
+    if (paid == null) return const ActionRefused(ActionRefusal.notEnoughAp);
+    return Healed(at: now, pool: paid, health: health.healed(unit.role.heal!));
   }
 
   ActionRefusal? _targetRefusal(ActionTarget target) {

@@ -165,19 +165,60 @@ void main() {
       expect(unarmed.canMoveAt(Duration.zero), isTrue);
     });
 
-    test('COMBAT-04 a shot costs ap_per_shot and waits for its AP', () {
+    test("COMBAT-06 refuses a shot beyond the unit's AP", () {
+      expect(
+        _refusal(
+          armory.fire(
+            state: WeaponState.ready(rifle),
+            pool: _pool(rifle.apPerShot - 1),
+            now: Duration.zero,
+          ),
+        ),
+        WeaponRefusal.notEnoughAp,
+      );
+    });
+
+    test('COMBAT-06 accepts the shot once the AP have recovered', () {
+      // One AP missing, back in an hour.
       final fired = _done(
         armory.fire(
           state: WeaponState.ready(rifle),
-          pool: _pool(0),
-          now: Duration.zero,
+          pool: _pool(rifle.apPerShot - 1),
+          now: const Duration(hours: 1),
         ),
       );
 
-      // 2 AP at 1 AP per hour.
-      expect(fired.at, const Duration(hours: 2));
+      expect(fired.at, const Duration(hours: 1));
       expect(fired.pool.value, 0);
       expect(fired.state.rounds, rifle.magazineCapacity - 1);
+    });
+
+    test('Q-CBT-41 a shot pays at the order and waits only for its weapon', () {
+      final first = _done(
+        armory.fire(
+          state: WeaponState.ready(rifle),
+          pool: _pool(rifle.apPerShot * 2),
+          now: Duration.zero,
+        ),
+      );
+      final second = _done(
+        armory.fire(state: first.state, pool: first.pool, now: Duration.zero),
+      );
+
+      expect(second.at, first.state.nextShotAt);
+      expect(second.at, greaterThan(Duration.zero));
+      expect(second.pool.value, 0);
+      expect(second.pool.updatedAt, Duration.zero);
+      expect(
+        _refusal(
+          armory.fire(
+            state: second.state,
+            pool: second.pool,
+            now: Duration.zero,
+          ),
+        ),
+        WeaponRefusal.notEnoughAp,
+      );
     });
 
     test('refuses a weapon without a magazine in', () {
@@ -206,7 +247,7 @@ void main() {
             now: Duration.zero,
           ),
         ),
-        WeaponRefusal.costAboveApMax,
+        WeaponRefusal.notEnoughAp,
       );
     });
   });
@@ -445,7 +486,7 @@ void main() {
             now: Duration.zero,
           ),
         ),
-        WeaponRefusal.costAboveApMax,
+        WeaponRefusal.notEnoughAp,
       );
     });
   });

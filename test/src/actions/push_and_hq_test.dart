@@ -68,7 +68,7 @@ void main() {
             now: Duration.zero,
           ),
         ),
-        ActionRefusal.costAboveApMax,
+        ActionRefusal.notEnoughAp,
       );
     });
 
@@ -224,15 +224,21 @@ void main() {
       updatedAt: Duration.zero,
     );
 
+    HqMoveResult tryMove(
+      List<PathSample> path, {
+      ApPool? pool,
+      double? unitAt,
+    }) => moveHq(
+      hq: data.battle.hq,
+      cost: cost,
+      pool: pool ?? hqPool(),
+      start: Duration.zero,
+      path: path,
+      unitInPathAtM: unitAt,
+    );
+
     HqMove move(List<PathSample> path, {ApPool? pool, double? unitAt}) =>
-        moveHq(
-          hq: data.battle.hq,
-          cost: cost,
-          pool: pool ?? hqPool(),
-          start: Duration.zero,
-          path: path,
-          unitInPathAtM: unitAt,
-        )!;
+        tryMove(path, pool: pool, unitAt: unitAt) as HqMove;
 
     test('HQ-14 the HQ drains its own AP faster in mud than on grass', () {
       final hq = data.battle.hq;
@@ -243,7 +249,7 @@ void main() {
 
       expect(mud.movement.arrivesAt, grass.movement.arrivesAt);
       expect(
-        mud.movement.pool.value,
+        mud.movement.pool.apAt(mud.movement.arrivesAt),
         closeTo(
           hq.apMax -
               10 * hq.apPerM * mudFactor +
@@ -255,18 +261,21 @@ void main() {
       expect(mud.endedByUnit, isFalse);
     });
 
-    test('HQ-14 with no AP left the HQ moves as fast as its AP come back', () {
+    test('HQ-14 refuses an HQ move beyond its AP', () {
       final hq = data.battle.hq;
       final mudFactor = data.terrain.terrainTypes['mud']!.apMultiplier['push']!;
-      final moved = move([_sample('mud', 10)], pool: hqPool(ap: 0));
-      final seconds =
-          10 * hq.apPerM * mudFactor * data.battle.ap.recoveryDelayS;
+      final price = 10 * hq.apPerM * mudFactor;
 
       expect(
-        moved.movement.arrivesAt.inMicroseconds,
-        closeTo(seconds * Duration.microsecondsPerSecond, 1),
+        (tryMove([
+          _sample('mud', 10),
+        ], pool: hqPool(ap: price * 0.99)) as HqMoveRefused).reason,
+        MoveRefusal.notEnoughAp,
       );
-      expect(moved.movement.pool.value, 0);
+      expect(
+        move([_sample('mud', 10)], pool: hqPool(ap: price)).movement.pool.value,
+        closeTo(0, 1e-9),
+      );
     });
 
     test('HQ-12 a unit in its path ends the order there', () {
@@ -289,14 +298,8 @@ void main() {
     test('HQ-10 the HQ moves on its own with the push profile, so a forest '
         'stops it', () {
       expect(
-        moveHq(
-          hq: data.battle.hq,
-          cost: cost,
-          pool: hqPool(),
-          start: Duration.zero,
-          path: [_sample('forest_floor', 3)],
-        ),
-        isNull,
+        (tryMove([_sample('forest_floor', 3)]) as HqMoveRefused).reason,
+        MoveRefusal.impassable,
       );
     });
 

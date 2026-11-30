@@ -483,7 +483,8 @@ final class ApRules {
     required this.timeOnly,
   });
 
-  /// What a unit does at 0 AP, for example `act_at_regen_rate`.
+  /// What an order beyond the unit's AP does, for example `refuse`
+  /// (COMBAT-06, decision 245).
   final String atZero;
 
   /// Kinds of action that cost AP.

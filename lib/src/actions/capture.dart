@@ -105,8 +105,8 @@ final class CaptureRules {
       return const ActionRefused(ActionRefusal.enemyInRadius);
     }
     if (pot.fullAt != null) return const ActionRefused(ActionRefusal.potFull);
-    final paid = pool.payWhenReady(settings.contributionAp, now);
-    if (paid == null) return const ActionRefused(ActionRefusal.costAboveApMax);
+    final paid = pool.pay(settings.contributionAp, now);
+    if (paid == null) return const ActionRefused(ActionRefusal.notEnoughAp);
     final contributions = Map<String, double>.of(pot.contributions)
       ..update(
         unitId,
@@ -118,13 +118,13 @@ final class CaptureRules {
       contributions: Map.unmodifiable(contributions),
     );
     return CaptureContributed(
-      at: paid.at,
-      pool: paid.pool,
+      at: now,
+      pool: paid,
       pot: filled.ap >= settings.potAp
           ? CapturePot(
               team: pot.team,
               contributions: filled.contributions,
-              fullAt: paid.at,
+              fullAt: now,
             )
           : filled,
     );

@@ -10,7 +10,7 @@ import 'dart:math' as math;
 /// (HQ-34). A unit and the HQ each have one.
 ///
 /// All the AP recovery math is here: [recoveredIn] and [timeToRecover] are
-/// the two directions of the rate, and movement uses them too.
+/// the two directions of the rate.
 ///
 /// Times are battle times: the time elapsed since the battle started.
 /// {@endtemplate}
@@ -30,7 +30,7 @@ final class ApPool {
       throw ArgumentError.value(
         recoveryDelayS,
         'recoveryDelayS',
-        'must be positive: a unit at 0 AP is never frozen (COMBAT-06)',
+        'must be positive: AP always recover (COMBAT-02)',
       );
     }
     if (value < 0 || value > max) {
@@ -65,9 +65,9 @@ final class ApPool {
 
   /// AP at battle time [time] (COMBAT-02).
   ///
-  /// Before [updatedAt] (a payment that waited for its AP dates the pool
-  /// in the future), it is what the pool can spare then without taking
-  /// from that payment: never below 0.
+  /// Before [updatedAt] (a pool saved in the future, as moves dated it
+  /// before decision 245), it is what the pool can spare then without
+  /// taking from that payment: never below 0.
   double apAt(Duration time) {
     if (time < updatedAt) {
       return math.max(0, value - recoveredIn(updatedAt - time));
@@ -81,7 +81,7 @@ final class ApPool {
       (recoveryDelayS * Duration.microsecondsPerSecond);
 
   /// The time this pool needs to recover [ap], rounded up to the microsecond
-  /// so that the AP it waits for are there at its end; zero for no AP.
+  /// so that the AP are there at its end; zero for no AP.
   Duration timeToRecover(double ap) {
     if (ap <= 0) return Duration.zero;
     return Duration(
@@ -90,30 +90,13 @@ final class ApPool {
     );
   }
 
-  /// The earliest battle time from [from] at which the pool holds [cost];
-  /// null when [cost] is above [max], so it never will (COMBAT-06).
-  ///
-  /// Paid actions run one after another: nothing starts before the last
-  /// payment ([updatedAt]).
-  Duration? readyAt(double cost, Duration from) {
-    if (cost > max) return null;
-    final start = from > updatedAt ? from : updatedAt;
-    final missing = cost - apAt(start);
-    if (missing <= 0) return start;
-    return start + timeToRecover(missing);
-  }
-
-  /// Pays [cost] at the earliest battle time from [from] at which the pool
-  /// holds it: the paid action waits for its AP and the pool never goes
-  /// negative (COMBAT-06). Returns that time and the pool after paying;
-  /// null when [cost] is above [max].
-  ({Duration at, ApPool pool})? payWhenReady(double cost, Duration from) {
-    final at = readyAt(cost, from);
-    if (at == null) return null;
+  /// The pool after paying [cost] at battle time [at]; null when it holds
+  /// less than [cost] then: a unit spends only the AP it has, and no order
+  /// waits for AP (COMBAT-06, decision 245).
+  ApPool? pay(double cost, Duration at) {
     final available = apAt(at);
-    // After a wait the pool holds exactly [cost]: it is left empty.
-    final rest = available > cost ? available - cost : 0.0;
-    return (at: at, pool: withValue(rest, at));
+    if (available < cost) return null;
+    return withValue(available - cost, at);
   }
 
   /// This pool holding [newValue] at battle time [time].
