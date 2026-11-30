@@ -61,7 +61,7 @@ dart run bin/scenario.dart <file> --data <plan data directory>
 ```
 
 Scenarios are YAML files in `scenarios/` (units on a line, a seed, the weather,
-timed `fire`, `artillery`, `move` and `push` orders). The tests play the
+timed `fire`, `bombard`, `move` and `push` orders). The tests play the
 committed ones and check their summaries.
 
 ## Specification

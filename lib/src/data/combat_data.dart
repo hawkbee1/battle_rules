@@ -81,7 +81,7 @@ final class CombatData {
   /// Splash of bombard attacks (decision 136).
   final Splash splash;
 
-  /// Farthest a missed artillery shot lands from the aimed point
+  /// Farthest a missed mortar shot lands from the aimed point
   /// (`miss_scatter.max_m`, decision 154).
   final double missScatterMaxM;
 

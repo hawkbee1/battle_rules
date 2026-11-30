@@ -69,12 +69,13 @@ final class FireOrder extends ScenarioOrder {
   final int shots;
 }
 
-/// {@template artillery_order}
-/// [unit] fires [shots] indirect shots at the position of [target], seen
-/// by its section or reported by [spotter] through [radio].
+/// {@template bombard_order}
+/// [unit] fires [shots] indirect shots (a bombard attack, COMBAT-55) at the
+/// position of [target], seen by its section or reported by [spotter]
+/// through [radio].
 /// {@endtemplate}
-final class ArtilleryOrder extends ScenarioOrder {
-  /// {@macro artillery_order}
+final class BombardOrder extends ScenarioOrder {
+  /// {@macro bombard_order}
   const new(
     super.atS, {
     required this.unit,
@@ -84,7 +85,7 @@ final class ArtilleryOrder extends ScenarioOrder {
     this.radio,
   });
 
-  /// The artillery.
+  /// The shooter: a unit with an indirect-fire weapon, the mortar.
   final String unit;
 
   /// The unit whose position is aimed at.
@@ -195,7 +196,7 @@ final class Scenario {
             target: unitRef(order, 'target'),
             shots: order.integer('shots'),
           ),
-          'artillery' => ArtilleryOrder(
+          'bombard' => BombardOrder(
             order.number('at_s'),
             unit: unitRef(order, 'unit'),
             target: unitRef(order, 'target'),
@@ -240,7 +241,7 @@ final class Scenario {
           final other => order.fail(
             'order',
             other,
-            'unknown, expected fire, artillery, move or push',
+            'unknown, expected fire, bombard, move or push',
           ),
         },
     ];

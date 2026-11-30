@@ -138,7 +138,7 @@ final class FirstPersonShots {
   /// obstacles of [obstacles] on its path is hit; a target that leaves the
   /// line before the projectile arrives is missed. A target whose hit
   /// volume holds [origin] is the shooter itself and is never hit. Throws an
-  /// [ArgumentError] for a weapon that does not fly (artillery, the
+  /// [ArgumentError] for a weapon that does not fly (the mortar, the
   /// explosive charge).
   ShotOutcome fire({
     required WeaponType weapon,
