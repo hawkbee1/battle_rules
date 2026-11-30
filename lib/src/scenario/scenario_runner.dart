@@ -32,7 +32,7 @@ final class ScenarioSummary {
   /// Shots fired.
   final int shots;
 
-  /// Shots that hit (for artillery: that landed on the aimed point).
+  /// Shots that hit (for a bombard: that landed on the aimed point).
   final int hits;
 
   /// HP lost by all units.
@@ -187,8 +187,8 @@ final class _Run {
       switch (order) {
         case FireOrder():
           _fire(order, at);
-        case ArtilleryOrder():
-          _artillery(order, at);
+        case BombardOrder():
+          _bombard(order, at);
         case MoveOrder():
           _move(order, at);
         case PushOrder():
@@ -296,13 +296,13 @@ final class _Run {
     }
   }
 
-  void _artillery(ArtilleryOrder order, Duration start) {
-    final artillery = _units[order.unit]!;
+  void _bombard(BombardOrder order, Duration start) {
+    final shooter = _units[order.unit]!;
     final target = _units[order.target]!;
-    final weapon = artillery.weapon.weapon!;
+    final weapon = shooter.weapon.weapon!;
     var now = start;
     for (var shot = 0; shot < order.shots; shot++) {
-      if (!artillery.alive || !target.alive) return;
+      if (!shooter.alive || !target.alive) return;
       bool sees(_Unit unit) =>
           unit.alive &&
           vision.unitSees(
@@ -312,7 +312,7 @@ final class _Run {
             time: now,
           );
       final seen = _units.values.any(
-        (unit) => unit.spec.section == artillery.spec.section && sees(unit),
+        (unit) => unit.spec.section == shooter.spec.section && sees(unit),
       );
       final spotter = order.spotter == null ? null : _units[order.spotter]!;
       final radio = order.radio == null ? null : _units[order.radio]!;
@@ -323,7 +323,7 @@ final class _Run {
           spotter.type.role.reportsToRadio &&
           sees(spotter) &&
           (radio.x - spotter.x).abs() <= (radio.type.role.relayRange ?? 0);
-      final distance = (artillery.x - target.x).abs();
+      final distance = (shooter.x - target.x).abs();
       if (!HitChance.canTargetPosition(
         weapon: weapon,
         distanceM: distance,
@@ -333,14 +333,14 @@ final class _Run {
         _log(now, '${order.unit} cannot target ${order.target}');
         return;
       }
-      final at = _shoot(artillery, now);
+      final at = _shoot(shooter, now);
       if (at == null) return;
       now = at;
       final roll = HitChance.roll(
         hitChance.of(
           weapon: weapon,
-          attack: artillery.type.stats.attack,
-          morale: artillery.morale,
+          attack: shooter.type.stats.attack,
+          morale: shooter.morale,
           defense: target.type.stats.defense,
           targetArmor: target.type.armorType,
           targetSpeedMps: 0,
@@ -350,7 +350,7 @@ final class _Run {
       );
       final landed = hitChance.landingPoint(
         weapon: weapon,
-        artillery: Vec3(artillery.x, 0, 0),
+        artillery: Vec3(shooter.x, 0, 0),
         aimed: Vec3(target.x, 0, 0),
         roll: roll,
         random: random,
@@ -366,10 +366,10 @@ final class _Run {
         final distanceToImpact = (Vec3(unit.x, 0, 0) - landed).length;
         final amount = damage.splash(
           weapon,
-          _targetOf(artillery, unit),
+          _targetOf(shooter, unit),
           distanceToImpact,
         );
-        if (amount > 0) _hurt(artillery, unit, amount, now);
+        if (amount > 0) _hurt(shooter, unit, amount, now);
       }
     }
   }

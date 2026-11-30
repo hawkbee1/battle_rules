@@ -1,0 +1,16 @@
+# A mortar 700 m from two tanks it cannot see (its sight is 120 m). A scout of
+# another section sees them and reports through a radio in range, so the mortar
+# may fire at the position (COMBAT-12). Two shots, one reload between them; the
+# splash also hits the second tank, 5 m away.
+name: a mortar with a radio-relayed target
+seed: 3
+weather: clear
+terrain: grass
+units:
+  a1: { type: mortar, team: red, position: 0 }
+  r1: { type: radio, team: red, position: 500 }
+  sc1: { type: scout, team: red, section: scouts, position: 600 }
+  t1: { type: tank, team: blue, position: 700 }
+  t2: { type: tank, team: blue, position: 705 }
+orders:
+  - { at_s: 0, order: bombard, unit: a1, target: t1, spotter: sc1, radio: r1, shots: 2 }

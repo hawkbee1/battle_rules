@@ -46,15 +46,18 @@ void main() {
       expect(report.events.last, 't=33.5s j1 fires at s1: miss');
     });
 
-    test('artillery with a radio-relayed target', () {
-      final report = playFile('artillery_radio_relay');
+    test('a mortar with a radio-relayed target', () {
+      final report = playFile('mortar_radio_relay');
 
       expect(
         report.summary.line,
-        'shots=2 hits=1 damage=38.50 deaths=0 spared=0 crushed=0 '
-        'ap_used=30.00',
+        'shots=2 hits=1 damage=10.50 deaths=0 spared=0 crushed=0 '
+        'ap_used=20.00',
       );
-      expect(report.events, contains('t=10.0s a1 hits t2 for 10.50 HP'));
+      // The second shot lands on the aimed tank and its splash reaches the
+      // other one, 5 m away (COMBAT-55).
+      expect(report.events, contains('t=8.0s a1 hits t1 for 9.00 HP'));
+      expect(report.events, contains('t=8.0s a1 hits t2 for 1.50 HP'));
     });
 
     test('relic push with crushing', () {
@@ -165,17 +168,17 @@ void main() {
       expect(report.events, ['t=0.0s c1 cannot fire: notEnoughAp']);
     });
 
-    test('COMBAT-12 artillery cannot target a position nobody reports', () {
+    test('COMBAT-12 a mortar cannot target a position nobody reports', () {
       final report = play(
         _scenario(
-          '  a1: { type: artillery, team: red, position: 0 }\n'
-              '  sc1: { type: scout, team: red, section: s, position: 700 }\n'
-              '  s2: { type: soldier, team: red, position: 600 }\n'
-              '  t1: { type: tank, team: blue, position: 900 }',
+          '  a1: { type: mortar, team: red, position: 0 }\n'
+              '  sc1: { type: scout, team: red, section: s, position: 600 }\n'
+              '  s2: { type: soldier, team: red, position: 500 }\n'
+              '  t1: { type: tank, team: blue, position: 700 }',
           // A soldier is no radio: nothing relays the scout's report.
-          '  - { at_s: 0, order: artillery, unit: a1, target: t1, '
+          '  - { at_s: 0, order: bombard, unit: a1, target: t1, '
               'spotter: sc1, radio: s2, shots: 1 }\n'
-              '  - { at_s: 1, order: artillery, unit: a1, target: t1, '
+              '  - { at_s: 1, order: bombard, unit: a1, target: t1, '
               'shots: 1 }',
         ),
       );
@@ -221,7 +224,7 @@ void main() {
     test('a unit with a loaded weapon that forbids moving does not move', () {
       final report = play(
         _scenario(
-          '  a1: { type: artillery, team: red, position: 0 }',
+          '  a1: { type: mortar, team: red, position: 0 }',
           '  - { at_s: 0, order: move, unit: a1, path: '
               '[{ terrain: grass, length: 10 }] }',
         ),
@@ -304,7 +307,7 @@ void main() {
           'scenario',
           'orders[0].order',
           'dance',
-          'unknown, expected fire, artillery, move or push',
+          'unknown, expected fire, bombard, move or push',
         ),
       );
     });

@@ -94,15 +94,15 @@ void main() {
       expect(reloaded.state.rounds, gun.magazineCapacity);
     });
 
-    test('COMBAT-56 artillery fires once per reload, and must unload before '
+    test('COMBAT-56 the mortar fires once per reload, and must unload before '
         'moving', () {
-      final artillery = data.units.unitTypes['artillery']!;
-      final gun = data.combat.weaponTypes['artillery']!;
+      final mortar = data.units.unitTypes['mortar']!;
+      final gun = data.combat.weaponTypes['mortar']!;
       final reloadTime = _seconds(gun.reloadTimeS);
       final unloadTime = _seconds(gun.unloadTimeS);
-      var state = WeaponState.forNewUnit(artillery, data.combat);
+      var state = WeaponState.forNewUnit(mortar, data.combat);
       var pool = ApPool.full(
-        max: artillery.stats.apMax,
+        max: mortar.stats.apMax,
         recoveryDelayS: data.battle.ap.recoveryDelayS,
         at: Duration.zero,
       );
