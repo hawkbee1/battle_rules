@@ -42,6 +42,7 @@ void main() {
       expect(terrain.vision.heightBonusMaxM, 100);
       expect(terrain.vision.forestVisionCostPerM, 3);
       expect(terrain.vision.destroyedObjectsBlock, isFalse);
+      expect(terrain.vision.groundTargetHeightM, 1.8);
       expect(terrain.weather, {'clear': 1.0, 'fog': 0.5});
       expect(terrain.terrainTypes['island']!.visionFactor, 0.9);
     });

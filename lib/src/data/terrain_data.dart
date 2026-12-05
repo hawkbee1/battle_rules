@@ -59,6 +59,7 @@ final class TerrainData {
         heightBonusMaxM: vision.number('height_bonus_max_m'),
         forestVisionCostPerM: vision.number('forest_vision_cost_per_m'),
         destroyedObjectsBlock: vision.boolean('destroyed_objects_block'),
+        groundTargetHeightM: vision.number('ground_target_height_m'),
       ),
       weather: Map.unmodifiable({
         for (final MapEntry(:key, :value)
@@ -160,6 +161,7 @@ final class VisionRules {
     required this.heightBonusMaxM,
     required this.forestVisionCostPerM,
     required this.destroyedObjectsBlock,
+    required this.groundTargetHeightM,
   });
 
   /// Vision metres gained per metre the observer stands above the target.
@@ -173,6 +175,11 @@ final class VisionRules {
 
   /// Whether destroyed objects block the line of sight.
   final bool destroyedObjectsBlock;
+
+  /// How far above the ground a sight line to a place of the ground ends,
+  /// in metres: the place is seen when a soldier standing there would be
+  /// (decision 246, MAP-26).
+  final double groundTargetHeightM;
 }
 
 /// {@template terrain_type}

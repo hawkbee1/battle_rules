@@ -16,6 +16,7 @@ vision:
   height_bonus_max_m: 100
   forest_vision_cost_per_m: 3
   destroyed_objects_block: false
+  ground_target_height_m: 1.8
 
 weather:
   clear: { vision_factor: 1 }
