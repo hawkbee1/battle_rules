@@ -74,6 +74,10 @@ enum DeployRefusal {
   /// Only a stored unit deploys.
   notStored,
 
+  /// The section's commander is not on the field: no unit but he deploys
+  /// (decision 250).
+  commanderNotDeployed,
+
   /// The section is under its 24-hour lock (HQ-35).
   sectionLocked,
 
@@ -214,15 +218,24 @@ final class StorageRules {
   /// [nearestEnemyM] within `deploy_block_radius_m` blocks it, with no
   /// fallback to another portal. Like any paid action it is refused when
   /// the unit has fewer AP now (COMBAT-06, decision 245).
+  ///
+  /// No unit deploys while the section's commander is not on the field
+  /// ([commanderOnField]); the commander himself ([isCommander]) does
+  /// (decision 250).
   DeployOrder deploy({
     required UnitLocation location,
     required ApPool pool,
     required Duration now,
     required double? nearestEnemyM,
     required Duration? lockedUntil,
+    required bool commanderOnField,
+    bool isCommander = false,
   }) {
     if (location is! Stored) {
       return const DeployRefused(DeployRefusal.notStored);
+    }
+    if (!isCommander && !commanderOnField) {
+      return const DeployRefused(DeployRefusal.commanderNotDeployed);
     }
     if (isLocked(lockedUntil: lockedUntil, now: now)) {
       return const DeployRefused(DeployRefusal.sectionLocked);

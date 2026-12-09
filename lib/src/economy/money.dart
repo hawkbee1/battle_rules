@@ -96,6 +96,10 @@ enum PurchaseRefusal {
   /// The guild already has its camp (HQ-42).
   campExists,
 
+  /// The section's commander is not on the field: nothing is bought
+  /// (decision 250).
+  commanderNotDeployed,
+
   /// The section has no free room for one more unit (ECO-04, decision 130).
   noRoom,
 
@@ -214,7 +218,9 @@ final class MoneyRules {
   /// UNIT-27, HQ-42, HQ-43). The guild camp is bought by the guild chief
   /// ([guildChief]) when his guild has none ([guildHasCamp]); it counts in
   /// no cap. Any other unit is bought by the section's commander and needs
-  /// free room ([hasRoom], from `SectionLevel.hasRoom`).
+  /// free room ([hasRoom], from `SectionLevel.hasRoom`). Nothing is bought
+  /// while the commander is not on the field ([commanderOnField],
+  /// decision 250).
   ///
   /// The unit arrives next to the section's portal (ECO-07, HQ-46,
   /// `StorageRules.placeOf`): nothing is bought while the section is
@@ -226,6 +232,7 @@ final class MoneyRules {
     required bool hasRoom,
     required bool locked,
     required bool arrivalBlocked,
+    required bool commanderOnField,
     bool guildChief = false,
     bool guildHasCamp = false,
   }) {
@@ -235,6 +242,7 @@ final class MoneyRules {
       _ when type.category == 'commander' => PurchaseRefusal.notForSale,
       _ when camp && !guildChief => PurchaseRefusal.notGuildChief,
       _ when camp && guildHasCamp => PurchaseRefusal.campExists,
+      _ when !commanderOnField => PurchaseRefusal.commanderNotDeployed,
       _ when type.countsInSectionCap && !hasRoom => PurchaseRefusal.noRoom,
       _ when locked => PurchaseRefusal.sectionLocked,
       _ when arrivalBlocked => PurchaseRefusal.arrivalBlocked,

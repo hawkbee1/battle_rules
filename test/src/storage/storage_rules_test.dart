@@ -51,12 +51,16 @@ void main() {
       Duration now = Duration.zero,
       double? nearestEnemyM,
       Duration? lockedUntil,
+      bool commanderOnField = true,
+      bool isCommander = false,
     }) => storage.deploy(
       location: location,
       pool: from ?? pool(20),
       now: now,
       nearestEnemyM: nearestEnemyM,
       lockedUntil: lockedUntil,
+      commanderOnField: commanderOnField,
+      isCommander: isCommander,
     );
 
     DeployRefusal? deployRefusal(DeployOrder order) => switch (order) {
@@ -212,6 +216,25 @@ void main() {
       );
       expect(
         deployRefusal(deploy(location: const Prisoner('enemy'))),
+        DeployRefusal.notStored,
+      );
+    });
+
+    test('decision 250 no unit deploys while the commander is not on the '
+        'field, but he does', () {
+      expect(
+        deployRefusal(deploy(commanderOnField: false)),
+        DeployRefusal.commanderNotDeployed,
+      );
+      expect(
+        deployRefusal(deploy(commanderOnField: false, isCommander: true)),
+        isNull,
+      );
+      expect(deployRefusal(deploy()), isNull);
+      expect(
+        deployRefusal(
+          deploy(location: const Deployed(), commanderOnField: false),
+        ),
         DeployRefusal.notStored,
       );
     });
@@ -488,6 +511,7 @@ void main() {
         now: Duration.zero,
         nearestEnemyM: nearestEnemyM,
         lockedUntil: null,
+        commanderOnField: true,
       );
 
       expect(
@@ -516,6 +540,7 @@ void main() {
         now: now,
         nearestEnemyM: null,
         lockedUntil: lockedUntil,
+        commanderOnField: true,
       );
 
       expect(lockedUntil, _hour * 26);
@@ -546,6 +571,8 @@ void main() {
         now: now,
         nearestEnemyM: null,
         lockedUntil: lockedUntil,
+        commanderOnField: false,
+        isCommander: true,
       );
 
       expect(lockedUntil, isNull);

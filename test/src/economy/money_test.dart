@@ -67,6 +67,7 @@ void main() {
         hasRoom: true,
         locked: false,
         arrivalBlocked: false,
+        commanderOnField: true,
       ) as Bought;
 
       expect(bought.price, 80);
@@ -82,6 +83,7 @@ void main() {
             hasRoom: false,
             locked: false,
             arrivalBlocked: false,
+            commanderOnField: true,
           ),
         ),
         PurchaseRefusal.noRoom,
@@ -94,6 +96,7 @@ void main() {
             hasRoom: true,
             locked: false,
             arrivalBlocked: false,
+            commanderOnField: true,
           ),
         ),
         PurchaseRefusal.notEnoughMoney,
@@ -106,10 +109,29 @@ void main() {
             hasRoom: true,
             locked: false,
             arrivalBlocked: false,
+            commanderOnField: true,
           ),
         ),
         isNull,
       );
+    });
+
+    test('decision 250 nothing is bought while the commander is not on the '
+        'field', () {
+      Purchase jeep({required bool commanderOnField}) => money.buyUnit(
+        type: type('jeep'),
+        money: 100,
+        hasRoom: true,
+        locked: false,
+        arrivalBlocked: false,
+        commanderOnField: commanderOnField,
+      );
+
+      expect(
+        refusal(jeep(commanderOnField: false)),
+        PurchaseRefusal.commanderNotDeployed,
+      );
+      expect(refusal(jeep(commanderOnField: true)), isNull);
     });
 
     test('ECO-07 HQ-35 HQ-46 decision 205 nothing is bought while the '
@@ -121,6 +143,7 @@ void main() {
             hasRoom: true,
             locked: locked,
             arrivalBlocked: arrivalBlocked,
+            commanderOnField: true,
           );
 
       expect(refusal(jeep(locked: true)), PurchaseRefusal.sectionLocked);
@@ -142,6 +165,7 @@ void main() {
               hasRoom: false,
               locked: false,
               arrivalBlocked: true,
+              commanderOnField: true,
               guildChief: true,
             ),
           ),
@@ -158,6 +182,7 @@ void main() {
           hasRoom: true,
           locked: false,
           arrivalBlocked: false,
+          commanderOnField: true,
         ),
         isA<Bought>(),
       );
@@ -172,6 +197,7 @@ void main() {
             hasRoom: true,
             locked: false,
             arrivalBlocked: false,
+            commanderOnField: true,
           ),
         ),
         PurchaseRefusal.notForSale,
@@ -186,6 +212,7 @@ void main() {
         hasRoom: false,
         locked: false,
         arrivalBlocked: false,
+        commanderOnField: true,
         guildChief: chief,
         guildHasCamp: exists,
       );
