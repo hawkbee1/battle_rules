@@ -52,6 +52,7 @@ void main() {
       double? nearestEnemyM,
       Duration? lockedUntil,
       bool commanderOnField = true,
+      bool hasRoom = true,
       bool isCommander = false,
     }) => storage.deploy(
       location: location,
@@ -60,6 +61,7 @@ void main() {
       nearestEnemyM: nearestEnemyM,
       lockedUntil: lockedUntil,
       commanderOnField: commanderOnField,
+      hasRoom: hasRoom,
       isCommander: isCommander,
     );
 
@@ -236,6 +238,29 @@ void main() {
           deploy(location: const Deployed(), commanderOnField: false),
         ),
         DeployRefusal.notStored,
+      );
+    });
+
+    test('UNIT-39 refuses a deployment with no room left', () {
+      expect(deployRefusal(deploy(hasRoom: false)), DeployRefusal.noRoom);
+      expect(
+        deployRefusal(deploy(hasRoom: false, commanderOnField: false)),
+        DeployRefusal.commanderNotDeployed,
+      );
+      expect(
+        deployRefusal(
+          deploy(hasRoom: false, lockedUntil: _hour * 2, now: _hour),
+        ),
+        DeployRefusal.noRoom,
+      );
+    });
+
+    test('UNIT-39 the commander deploys whatever the count', () {
+      expect(
+        deployRefusal(
+          deploy(hasRoom: false, commanderOnField: false, isCommander: true),
+        ),
+        isNull,
       );
     });
 
@@ -512,6 +537,7 @@ void main() {
         nearestEnemyM: nearestEnemyM,
         lockedUntil: null,
         commanderOnField: true,
+        hasRoom: true,
       );
 
       expect(
@@ -541,6 +567,7 @@ void main() {
         nearestEnemyM: null,
         lockedUntil: lockedUntil,
         commanderOnField: true,
+        hasRoom: true,
       );
 
       expect(lockedUntil, _hour * 26);
@@ -572,6 +599,7 @@ void main() {
         nearestEnemyM: null,
         lockedUntil: lockedUntil,
         commanderOnField: false,
+        hasRoom: true,
         isCommander: true,
       );
 

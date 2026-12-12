@@ -78,6 +78,10 @@ enum DeployRefusal {
   /// (decision 250).
   commanderNotDeployed,
 
+  /// The section has no room under its cap for one more unit on the field;
+  /// the commander deploys all the same (UNIT-39, decision 252).
+  noRoom,
+
   /// The section is under its 24-hour lock (HQ-35).
   sectionLocked,
 
@@ -220,8 +224,11 @@ final class StorageRules {
   /// the unit has fewer AP now (COMBAT-06, decision 245).
   ///
   /// No unit deploys while the section's commander is not on the field
-  /// ([commanderOnField]); the commander himself ([isCommander]) does
-  /// (decision 250).
+  /// ([commanderOnField]), nor while the section has no room under its cap
+  /// ([hasRoom], from `SectionLevel.hasRoom`; true for a type that does not
+  /// count in the cap). The commander himself ([isCommander]) deploys
+  /// whatever the count: he counts in the cap and is the first out
+  /// (UNIT-39, decisions 250, 252).
   DeployOrder deploy({
     required UnitLocation location,
     required ApPool pool,
@@ -229,6 +236,7 @@ final class StorageRules {
     required double? nearestEnemyM,
     required Duration? lockedUntil,
     required bool commanderOnField,
+    required bool hasRoom,
     bool isCommander = false,
   }) {
     if (location is! Stored) {
@@ -236,6 +244,9 @@ final class StorageRules {
     }
     if (!isCommander && !commanderOnField) {
       return const DeployRefused(DeployRefusal.commanderNotDeployed);
+    }
+    if (!isCommander && !hasRoom) {
+      return const DeployRefused(DeployRefusal.noRoom);
     }
     if (isLocked(lockedUntil: lockedUntil, now: now)) {
       return const DeployRefused(DeployRefusal.sectionLocked);
