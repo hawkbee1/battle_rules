@@ -70,7 +70,6 @@ final class BattleSettings {
       teamCount: reader.map('teams').integer('count'),
       guildsOffered: reader.map('newcomers').integer('guilds_offered'),
       capture: CaptureSettings(
-        durationS: capture.number('duration_s'),
         potAp: capture.number('pot_ap'),
         contributionAp: capture.number('contribution_ap'),
         radiusM: capture.number('radius_m'),
@@ -180,7 +179,6 @@ final class BattleSettings {
     'teams': {'count': teamCount},
     'newcomers': {'guilds_offered': guildsOffered},
     'capture': {
-      'duration_s': capture.durationS,
       'pot_ap': capture.potAp,
       'contribution_ap': capture.contributionAp,
       'radius_m': capture.radiusM,
@@ -313,19 +311,16 @@ final class BattleStart {
 }
 
 /// {@template capture_settings}
-/// Relic capture (`capture`, decisions 97, 170, 176).
+/// Relic capture (`capture`, decisions 97, 170, 176, 251): the full pot
+/// captures the relic, with no duration.
 /// {@endtemplate}
 final class CaptureSettings {
   /// {@macro capture_settings}
   const new({
-    required this.durationS,
     required this.potAp,
     required this.contributionAp,
     required this.radiusM,
   });
-
-  /// Seconds the capture takes once the pot is full.
-  final double durationS;
 
   /// AP the team pot needs.
   final double potAp;

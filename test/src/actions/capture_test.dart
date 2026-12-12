@@ -54,30 +54,40 @@ void main() {
     expect(added.pot.contributions, {'c1': 4.0});
     expect(added.pool.value, 16);
     expect(added.pot.isUnderWay, isTrue);
-    expect(added.pot.fullAt, isNull);
-    expect(rules.capturedAt(added.pot), isNull);
+    expect(added.captured, isFalse);
   });
 
-  test('RELIC-05 several units fill the pot; the capture timer starts when it '
-      'is full, and the pot records each one', () {
+  test('RELIC-05 the contribution that fills the pot captures the relic, and '
+      'the pot records each one', () {
     var pot = const CapturePot(team: _team);
     final ids = ['c1', 'c2', 'j1'];
+    final captured = <bool>[];
     for (var action = 0; action < 10; action++) {
-      pot = done(
+      final added = done(
         contribute(
           unit: action % 3 == 2 ? 'jeep' : 'commander',
           unitId: ids[action % 3],
           pot: pot,
           now: Duration(minutes: action),
         ),
-      ).pot;
+      );
+      pot = added.pot;
+      captured.add(added.captured);
     }
 
     expect(pot.ap, 40);
     expect(pot.contributions, {'c1': 16.0, 'c2': 12.0, 'j1': 12.0});
-    expect(pot.fullAt, const Duration(minutes: 9));
-    expect(rules.capturedAt(pot), const Duration(minutes: 24));
-    expect(refusal(contribute(pot: pot)), ActionRefusal.potFull);
+    expect(captured, [...List.filled(9, false), true]);
+  });
+
+  test('RELIC-06 an enemy in the radius blocks the contribution that would '
+      'fill the pot', () {
+    const almost = CapturePot(team: _team, contributions: {'c1': 36});
+
+    expect(
+      refusal(contribute(pot: almost, occupants: const [_friend, _enemy])),
+      ActionRefusal.enemyInRadius,
+    );
   });
 
   test('RELIC-29 another unit of the team resumes a capture its first '
@@ -117,19 +127,14 @@ void main() {
     expect(CaptureRules.enemyInRadius(const [_friend], _team), isFalse);
   });
 
-  test('RELIC-08 COMBAT-09 an enemy entering the radius empties a running '
-      'capture, progress and pot', () {
-    const full = CapturePot(
-      team: _team,
-      contributions: {'c1': 40},
-      fullAt: Duration(minutes: 1),
-    );
-    final lost = rules.withOccupants(full, const [_friend, _enemy]);
+  test('RELIC-08 COMBAT-09 an enemy entering the radius empties a pot that '
+      'is not full', () {
+    const filling = CapturePot(team: _team, contributions: {'c1': 36});
+    final lost = rules.withOccupants(filling, const [_friend, _enemy]);
 
     expect(lost.ap, 0);
-    expect(lost.fullAt, isNull);
     expect(lost.team, _team);
-    expect(rules.withOccupants(full, const [_friend]), same(full));
+    expect(rules.withOccupants(filling, const [_friend]), same(filling));
   });
 
   test('decision 176 a waiting pot empties when an enemy enters, even with '
@@ -162,13 +167,21 @@ void main() {
     );
   });
 
-  test('RELIC-09 capture duration, pot, contribution and radius are battle '
-      'settings', () {
-    final settings = parsePlanData().battle.capture;
+  test('RELIC-09 the capture settings hold no duration: pot, contribution '
+      'and radius are battle settings', () {
+    final battle = parsePlanData().battle;
+    final settings = battle.capture;
     final raw =
         (loadYaml(readPlanData('battle.yaml')) as Map)['capture'] as Map;
 
-    expect(settings.durationS, raw['duration_s']);
+    expect(
+      raw.keys,
+      unorderedEquals(['pot_ap', 'contribution_ap', 'radius_m']),
+    );
+    expect(
+      (battle.toData()['capture']! as Map).keys,
+      unorderedEquals(['pot_ap', 'contribution_ap', 'radius_m']),
+    );
     expect(settings.potAp, raw['pot_ap']);
     expect(settings.contributionAp, raw['contribution_ap']);
     expect(settings.radiusM, raw['radius_m']);

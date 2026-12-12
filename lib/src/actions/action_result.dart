@@ -24,9 +24,6 @@ enum ActionRefusal {
   /// An enemy is inside the capture radius (RELIC-06).
   enemyInRadius,
 
-  /// The capture pot is already full.
-  potFull,
-
   /// Fewer than `min_pushers` push (RELIC-24).
   tooFewPushers,
 
@@ -91,11 +88,17 @@ final class Healed extends ActionResult {
 
 /// {@template capture_contributed}
 /// A contribution made at [at]: the unit's [pool] after paying, the [pot]
-/// after it.
+/// after it, and whether it filled the pot, which captures the relic
+/// ([captured], decision 251).
 /// {@endtemplate}
 final class CaptureContributed extends ActionResult {
   /// {@macro capture_contributed}
-  const new({required this.at, required this.pool, required this.pot});
+  const new({
+    required this.at,
+    required this.pool,
+    required this.pot,
+    this.captured = false,
+  });
 
   /// The battle time of the contribution.
   final Duration at;
@@ -105,6 +108,10 @@ final class CaptureContributed extends ActionResult {
 
   /// The pot after the contribution.
   final CapturePot pot;
+
+  /// Whether the contribution filled the pot: the relic is captured now
+  /// (RELIC-05, decision 251).
+  final bool captured;
 }
 
 /// {@template push_contributed}

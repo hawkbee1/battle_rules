@@ -22,7 +22,6 @@ newcomers:
   guilds_offered: 3
 
 capture:
-  duration_s: 900
   pot_ap: 40
   contribution_ap: 4
   radius_m: 25

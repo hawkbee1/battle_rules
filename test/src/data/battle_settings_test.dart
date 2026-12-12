@@ -71,7 +71,6 @@ void main() {
     });
 
     test('reads the capture settings', () {
-      expect(battle.capture.durationS, 900);
       expect(battle.capture.potAp, 40);
       expect(battle.capture.contributionAp, 4);
       expect(battle.capture.radiusM, 25);

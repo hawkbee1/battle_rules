@@ -42,11 +42,12 @@ final class RadiusOccupant {
 /// A team's capture pot on one relic (RELIC-05, decisions 170, 173).
 ///
 /// It keeps each contributor's AP: capture XP is shared by them
-/// (decision 179). The capture timer starts when the pot is full.
+/// (decision 179). The contribution that fills it captures the relic
+/// (decision 251).
 /// {@endtemplate}
 final class CapturePot {
   /// {@macro capture_pot}
-  const new({required this.team, this.contributions = const {}, this.fullAt});
+  const new({required this.team, this.contributions = const {}});
 
   /// The capturing team.
   final String team;
@@ -54,16 +55,21 @@ final class CapturePot {
   /// AP put in, by contributing unit id.
   final Map<String, double> contributions;
 
-  /// The battle time the pot became full: the capture timer started then;
-  /// null while it fills.
-  final Duration? fullAt;
-
   /// The AP in the pot.
   double get ap => contributions.values.fold(0, (sum, ap) => sum + ap);
 
   /// Whether a capture is under way: from the first AP put in, even while
   /// no unit of its team is inside the radius (decision 176).
   bool get isUnderWay => ap > 0;
+
+  /// This pot once [unitId] has put [added] AP more in.
+  CapturePot plus(String unitId, double added) => CapturePot(
+    team: team,
+    contributions: Map.unmodifiable({
+      ...contributions,
+      unitId: (contributions[unitId] ?? 0) + added,
+    }),
+  );
 }
 
 /// {@template capture_rules}
@@ -86,8 +92,8 @@ final class CaptureRules {
   /// battle time [now] (RELIC-05, COMBAT-07). It must list `capture`
   /// (UNIT-38) and be inside the radius; no enemy may be inside
   /// (RELIC-06). Any unit of the team can add, so another one resumes a
-  /// capture its first contributor left (RELIC-29). The pot is full at
-  /// `pot_ap`, and the capture timer starts.
+  /// capture its first contributor left (RELIC-29). The contribution that
+  /// brings the pot to `pot_ap` captures the relic (decision 251).
   ActionResult contribute({
     required UnitType unit,
     required String unitId,
@@ -104,51 +110,21 @@ final class CaptureRules {
     if (enemyInRadius(occupants, pot.team)) {
       return const ActionRefused(ActionRefusal.enemyInRadius);
     }
-    if (pot.fullAt != null) return const ActionRefused(ActionRefusal.potFull);
     final paid = pool.pay(settings.contributionAp, now);
     if (paid == null) return const ActionRefused(ActionRefusal.notEnoughAp);
-    final contributions = Map<String, double>.of(pot.contributions)
-      ..update(
-        unitId,
-        (ap) => ap + settings.contributionAp,
-        ifAbsent: () => settings.contributionAp,
-      );
-    final filled = CapturePot(
-      team: pot.team,
-      contributions: Map.unmodifiable(contributions),
-    );
+    final filled = pot.plus(unitId, settings.contributionAp);
     return CaptureContributed(
       at: now,
       pool: paid,
-      pot: filled.ap >= settings.potAp
-          ? CapturePot(
-              team: pot.team,
-              contributions: filled.contributions,
-              fullAt: now,
-            )
-          : filled,
+      pot: filled,
+      captured: filled.ap >= settings.potAp,
     );
   }
 
   /// [pot] once [occupants] are inside the radius: an enemy inside empties
-  /// it, progress and AP, from the first AP put in (RELIC-08,
-  /// decision 176).
+  /// it, from the first AP put in (RELIC-08, decision 176).
   CapturePot withOccupants(
     CapturePot pot,
     Iterable<RadiusOccupant> occupants,
   ) => enemyInRadius(occupants, pot.team) ? CapturePot(team: pot.team) : pot;
-
-  /// The battle time the relic is captured: `duration_s` after the pot
-  /// became full (decision 173); null while it fills.
-  Duration? capturedAt(CapturePot pot) {
-    final fullAt = pot.fullAt;
-    return fullAt == null
-        ? null
-        : fullAt +
-              Duration(
-                microseconds:
-                    (settings.durationS * Duration.microsecondsPerSecond)
-                        .round(),
-              );
-  }
 }
