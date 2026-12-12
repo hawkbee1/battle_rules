@@ -225,8 +225,8 @@ final class StorageRules {
   ///
   /// No unit deploys while the section's commander is not on the field
   /// ([commanderOnField]), nor while the section has no room under its cap
-  /// ([hasRoom], from `SectionLevel.hasRoom`; true for a type that does not
-  /// count in the cap). The commander himself ([isCommander]) deploys
+  /// ([hasRoom], from `SectionLevel.hasRoomOnField`; true for a type that
+  /// does not count in the cap). The commander himself ([isCommander]) deploys
   /// whatever the count: he counts in the cap and is the first out
   /// (UNIT-39, decisions 250, 252).
   DeployOrder deploy({

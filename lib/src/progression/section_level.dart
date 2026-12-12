@@ -39,5 +39,12 @@ final class SectionLevel {
   /// decision 130): a bought unit arrives on the field, so both the cap
   /// (UNIT-39) and the units owned (UNIT-40) must leave room.
   bool hasRoom({required int level, required int active, required int owned}) =>
-      active < cap(level) && owned < maxUnits(level);
+      hasRoomOnField(level: level, active: active) && owned < maxUnits(level);
+
+  /// Whether a section at commander [level] with [active] units on the
+  /// field has room there for one more: a stored unit deploys only then
+  /// (UNIT-39, decision 252). A deployment changes no unit owned, so
+  /// UNIT-40 does not limit it.
+  bool hasRoomOnField({required int level, required int active}) =>
+      active < cap(level);
 }

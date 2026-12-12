@@ -40,6 +40,12 @@ void main() {
       expect(levels.hasRoom(level: 1, active: 4, owned: 4), isFalse);
       expect(levels.hasRoom(level: 1, active: 1, owned: 8), isFalse);
     });
+
+    test('UNIT-39 decision 252 room on the field needs only a place under '
+        'the cap', () {
+      expect(levels.hasRoomOnField(level: 1, active: 3), isTrue);
+      expect(levels.hasRoomOnField(level: 1, active: 4), isFalse);
+    });
   });
 
   group('SectionLevel on the plan data', () {
