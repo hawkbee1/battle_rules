@@ -24,6 +24,7 @@ final class BattleSettings {
     required this.hq,
     required this.victory,
     required this.storage,
+    required this.purchase,
     required this.weather,
     required this.sectionRedeployLockS,
     required this.serverManaged,
@@ -41,6 +42,7 @@ final class BattleSettings {
     final hq = reader.map('hq');
     final victory = reader.map('victory');
     final storage = reader.map('storage');
+    final purchase = reader.map('purchase');
     final weather = reader.map('weather');
     final serverManaged = reader.map('server_managed');
     if (ap.has('recovery_per_hour')) {
@@ -91,6 +93,7 @@ final class BattleSettings {
         deployAp: storage.number('deploy_ap'),
         deployBlockRadiusM: storage.number('deploy_block_radius_m'),
       ),
+      purchase: PurchaseSettings(arrivalAp: purchase.number('arrival_ap')),
       weather: WeatherSettings(
         mode: weather.string('mode'),
         states: weather.strings('states'),
@@ -134,6 +137,9 @@ final class BattleSettings {
 
   /// Storage and deployment (decision 110).
   final StorageSettings storage;
+
+  /// A bought unit's arrival (ECO-07, decision 256).
+  final PurchaseSettings purchase;
 
   /// Weather (decision 90).
   final WeatherSettings weather;
@@ -204,6 +210,7 @@ final class BattleSettings {
       'deploy_ap': storage.deployAp,
       'deploy_block_radius_m': storage.deployBlockRadiusM,
     },
+    'purchase': {'arrival_ap': purchase.arrivalAp},
     'weather': {'mode': weather.mode, 'states': weather.states},
     'section_redeploy_lock_s': sectionRedeployLockS,
     'server_managed': {
@@ -393,11 +400,24 @@ final class StorageSettings {
   /// Seconds to recall a unit from anywhere else.
   final double recallS;
 
-  /// AP a unit pays to deploy.
+  /// AP a unit pays to deploy; the commander pays none (decision 257).
   final double deployAp;
 
   /// An enemy this close to the storage place blocks deployment, in metres.
   final double deployBlockRadiusM;
+}
+
+/// {@template purchase_settings}
+/// A bought unit's arrival (`purchase`, ECO-07, decision 256).
+/// {@endtemplate}
+final class PurchaseSettings {
+  /// {@macro purchase_settings}
+  const new({required this.arrivalAp});
+
+  /// AP a bought unit arrives with, then recovers from (COMBAT-02); never
+  /// above its type's `ap_max`. The test unit arrives full (UNIT-44), and a
+  /// new section's commander, not bought, too (decision 210).
+  final double arrivalAp;
 }
 
 /// {@template weather_settings}

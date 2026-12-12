@@ -218,10 +218,11 @@ final class StorageRules {
   /// the AP [pool] (HQ-33 to HQ-36, HQ-39).
   ///
   /// Only a stored unit deploys, next to its storage place, paying
-  /// `deploy_ap`. A locked section ([lockedUntil]) or an enemy at
-  /// [nearestEnemyM] within `deploy_block_radius_m` blocks it, with no
-  /// fallback to another portal. Like any paid action it is refused when
-  /// the unit has fewer AP now (COMBAT-06, decision 245).
+  /// `deploy_ap`; the commander ([isCommander]) pays nothing, so his [pool]
+  /// comes out unchanged (decision 257). A locked section ([lockedUntil])
+  /// or an enemy at [nearestEnemyM] within `deploy_block_radius_m` blocks
+  /// it, with no fallback to another portal. Like any paid action it is
+  /// refused when the unit has fewer AP now (COMBAT-06, decision 245).
   ///
   /// No unit deploys while the section's commander is not on the field
   /// ([commanderOnField]), nor while the section has no room under its cap
@@ -254,10 +255,15 @@ final class StorageRules {
     if (blocks(nearestEnemyM)) {
       return const DeployRefused(DeployRefusal.blockedByEnemy);
     }
-    final paid = pool.pay(_storage.deployAp, now);
+    final paid = pool.pay(deployCost(isCommander: isCommander), now);
     if (paid == null) return const DeployRefused(DeployRefusal.notEnoughAp);
     return DeployStarts(at: now, pool: paid);
   }
+
+  /// The AP a unit pays to deploy: `deploy_ap`, none for the commander
+  /// ([isCommander], HQ-33, decision 257).
+  double deployCost({required bool isCommander}) =>
+      isCommander ? 0 : _storage.deployAp;
 
   /// A unit of [type] of a dead commander's section, at battle time [at]
   /// (UNIT-29, decisions 80, 125).

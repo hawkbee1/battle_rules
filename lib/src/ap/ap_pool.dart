@@ -50,6 +50,22 @@ final class ApPool {
     updatedAt: at,
   );
 
+  /// A pool of a unit arriving on the field at [at] with [ap], at most
+  /// [max]: a bought unit (`purchase.arrival_ap`, ECO-07, decision 256).
+  ///
+  /// Throws an [ArgumentError] for a negative [ap].
+  factory arriving({
+    required double max,
+    required int recoveryDelayS,
+    required double ap,
+    required Duration at,
+  }) => ApPool(
+    max: max,
+    recoveryDelayS: recoveryDelayS,
+    value: math.min(ap, max),
+    updatedAt: at,
+  );
+
   /// The AP maximum (`ap_max`, decision 167).
   final double max;
 

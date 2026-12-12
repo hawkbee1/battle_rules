@@ -101,6 +101,11 @@ void main() {
       expect(battle.sectionRedeployLockS, 1800);
     });
 
+    test('ECO-07 reads the AP a bought unit arrives with', () {
+      expect(battle.purchase.arrivalAp, 4);
+      expect(battle.toData()['purchase'], {'arrival_ap': 4.0});
+    });
+
     test('AI-07 reads the fire check of server-managed units', () {
       expect(battle.serverManaged.fireChance, 0.25);
       expect(battle.serverManaged.checkIntervalS, 600);

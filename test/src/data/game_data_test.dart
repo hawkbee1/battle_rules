@@ -64,6 +64,10 @@ void main() {
       );
     });
 
+    test('ECO-07 a bought unit arrives with 10 AP (decision 256)', () {
+      expect(data.battle.purchase.arrivalAp, 10);
+    });
+
     test('decision 238 the plan default delay is one AP per hour, and '
         'test units are off', () {
       expect(data.battle.ap.recoveryDelayS, 3600);
@@ -129,6 +133,15 @@ void main() {
           settings({'max: 20\n  recovery': 'max: 3\n  recovery'}),
         ),
         throwsA(isA<GameDataException>()),
+      );
+    });
+
+    test("ECO-07 refuses a battle's negative arrival AP", () {
+      expect(
+        () => data.settingsWith({
+          'purchase': {'arrival_ap': -2},
+        }),
+        throwsDataError('battle.yaml', 'purchase.arrival_ap', -2, '0 or more'),
       );
     });
 
@@ -916,6 +929,25 @@ void main() {
             0,
             'must be above 0',
           ),
+        );
+      });
+
+      test('ECO-07 a bought unit arrives with no negative AP', () {
+        expect(
+          () => parseFixtures(battle: {'arrival_ap: 4': 'arrival_ap: -1'}),
+          throwsDataError(
+            'battle.yaml',
+            'purchase.arrival_ap',
+            -1,
+            'must be 0 or more',
+          ),
+        );
+        expect(
+          parseFixtures(battle: {'arrival_ap: 4': 'arrival_ap: 0'})
+              .battle
+              .purchase
+              .arrivalAp,
+          0,
         );
       });
 

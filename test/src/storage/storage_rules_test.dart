@@ -195,6 +195,17 @@ void main() {
       expect(order.pool.apAt(_hour * 2), 0);
     });
 
+    test('HQ-33 the commander deploys for no AP', () {
+      final empty = pool(0, at: _hour);
+      final order =
+          deploy(from: empty, now: _hour, isCommander: true) as DeployStarts;
+
+      expect(order.at, _hour);
+      expect(order.pool.apAt(_hour), 0);
+      expect(storage.deployCost(isCommander: true), 0);
+      expect(storage.deployCost(isCommander: false), 6);
+    });
+
     test('HQ-33 a deployment above the AP maximum is refused', () {
       expect(
         deployRefusal(
@@ -551,6 +562,48 @@ void main() {
       expect(deploy(20.5), isA<DeployStarts>());
     });
 
+    test('HQ-33 a soldier with 9 AP is refused a deployment', () {
+      DeployOrder deploy(double ap, {bool isCommander = false}) =>
+          storage.deploy(
+            location: const Stored(),
+            pool: ApPool(
+              max: 30,
+              recoveryDelayS: 3600,
+              value: ap,
+              updatedAt: Duration.zero,
+            ),
+            now: Duration.zero,
+            nearestEnemyM: null,
+            lockedUntil: null,
+            commanderOnField: true,
+            hasRoom: true,
+            isCommander: isCommander,
+          );
+
+      expect((deploy(9) as DeployRefused).reason, DeployRefusal.notEnoughAp);
+      expect((deploy(10) as DeployStarts).pool.apAt(Duration.zero), 0);
+    });
+
+    test('HQ-33 the commander deploys for no AP, with 0 AP', () {
+      final order = storage.deploy(
+        location: const Stored(),
+        pool: ApPool(
+          max: 30,
+          recoveryDelayS: 3600,
+          value: 0,
+          updatedAt: Duration.zero,
+        ),
+        now: Duration.zero,
+        nearestEnemyM: null,
+        lockedUntil: null,
+        commanderOnField: false,
+        hasRoom: false,
+        isCommander: true,
+      );
+
+      expect((order as DeployStarts).pool.apAt(Duration.zero), 0);
+    });
+
     test('HQ-35 the 24-hour lock after a full storage by choice', () {
       final lockedUntil = storage.lockAfter(
         at: _hour * 2,
@@ -578,8 +631,8 @@ void main() {
       expect((deployAt(_hour * 26) as DeployStarts).at, _hour * 26);
     });
 
-    test("decision 125 no lock after a commander's death: each unit deploys "
-        'again once it has its 10 AP', () {
+    test("decision 125 HQ-33 no lock after a commander's death: he deploys "
+        'at once for no AP, each other unit once it has its 10 AP', () {
       final resurrected = storage.resurrect(
         commander: type('commander'),
         pool: full(Duration.zero),
@@ -592,24 +645,35 @@ void main() {
         units: [(type('commander'), resurrected.condition.location)],
         byCommanderDeath: true,
       );
-      DeployOrder deployAt(Duration now) => storage.deploy(
-        location: resurrected.condition.location,
-        pool: resurrected.condition.pool,
-        now: now,
-        nearestEnemyM: null,
-        lockedUntil: lockedUntil,
-        commanderOnField: false,
-        hasRoom: true,
-        isCommander: true,
-      );
+      DeployOrder deployAt(Duration now, {required bool isCommander}) =>
+          storage.deploy(
+            location: resurrected.condition.location,
+            pool: resurrected.condition.pool,
+            now: now,
+            nearestEnemyM: null,
+            lockedUntil: lockedUntil,
+            commanderOnField: !isCommander,
+            hasRoom: true,
+            isCommander: isCommander,
+          );
 
       expect(lockedUntil, isNull);
       // ap_loss_share 1.0 leaves 0 AP, back at 1 AP per hour.
       expect(
-        (deployAt(_hour * 11 - _microsecond) as DeployRefused).reason,
+        (deployAt(_hour, isCommander: true) as DeployStarts).pool.apAt(_hour),
+        0,
+      );
+      expect(
+        (deployAt(
+          _hour * 11 - _microsecond,
+          isCommander: false,
+        ) as DeployRefused).reason,
         DeployRefusal.notEnoughAp,
       );
-      expect((deployAt(_hour * 11) as DeployStarts).at, _hour * 11);
+      expect(
+        (deployAt(_hour * 11, isCommander: false) as DeployStarts).at,
+        _hour * 11,
+      );
       expect(resurrected.condition.morale, 30);
       expect(resurrected.xp.unspent, 300);
       expect(resurrected.xp.earned, 900);

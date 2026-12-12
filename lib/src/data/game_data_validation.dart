@@ -43,6 +43,7 @@ void validateGameData({
   _checkTeams(battle);
   _checkBattleStart(battle.battleStart);
   _checkServerManaged(battle.serverManaged);
+  _checkPurchase(battle.purchase);
 }
 
 /// Checks one battle's own settings, which an admin chose (decision 172),
@@ -64,6 +65,7 @@ void validateSettings({
   _checkTeams(battle);
   _checkBattleStart(battle.battleStart);
   _checkServerManaged(battle.serverManaged);
+  _checkPurchase(battle.purchase);
 }
 
 Never _fail(String file, String key, Object? value, String problem) =>
@@ -266,6 +268,18 @@ void _checkServerManaged(ServerManagedSettings settings) {
       'server_managed.check_interval_s',
       settings.checkIntervalS,
       'must be above 0',
+    );
+  }
+}
+
+/// ECO-07, decision 256: a bought unit arrives with no negative AP.
+void _checkPurchase(PurchaseSettings settings) {
+  if (settings.arrivalAp < 0) {
+    _fail(
+      battleFile,
+      'purchase.arrival_ap',
+      settings.arrivalAp,
+      'must be 0 or more',
     );
   }
 }

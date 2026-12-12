@@ -43,6 +43,9 @@ storage:
   deploy_ap: 6
   deploy_block_radius_m: 15
 
+purchase:
+  arrival_ap: 4
+
 weather:
   mode: random
   states: [clear, fog]

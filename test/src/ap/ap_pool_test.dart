@@ -40,6 +40,41 @@ void main() {
       expect(pool.recoveryDelayS, 1800);
     });
 
+    test('ECO-07 arriving holds the arrival AP, never above the maximum', () {
+      final pool = ApPool.arriving(
+        max: 10,
+        recoveryDelayS: 1800,
+        ap: 4,
+        at: _hour,
+      );
+
+      expect(pool.value, 4);
+      expect(pool.updatedAt, _hour);
+      expect(pool.max, 10);
+      expect(
+        ApPool.arriving(max: 3, recoveryDelayS: 1800, ap: 4, at: _hour).value,
+        3,
+      );
+      expect(
+        () => ApPool.arriving(max: 10, recoveryDelayS: 1, ap: -1, at: _hour),
+        throwsArgumentError,
+      );
+    });
+
+    test('COMBAT-02 a bought unit recovers from 10 AP at the battle rate', () {
+      final data = parsePlanData();
+      final pool = ApPool.arriving(
+        max: data.battle.ap.max,
+        recoveryDelayS: data.battle.ap.recoveryDelayS,
+        ap: data.battle.purchase.arrivalAp,
+        at: Duration.zero,
+      );
+
+      expect(pool.apAt(Duration.zero), 10);
+      expect(pool.apAt(_hour * 5), 15);
+      expect(pool.apAt(_hour * 30), 30);
+    });
+
     test('COMBAT-02 recovers at a constant rate, up to the maximum', () {
       final pool = _pool(1);
 
