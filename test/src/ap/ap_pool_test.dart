@@ -48,12 +48,12 @@ void main() {
         at: _hour,
       );
 
-      expect(pool.value, 4);
-      expect(pool.updatedAt, _hour);
-      expect(pool.max, 10);
+      expect(pool.value, equals(4));
+      expect(pool.updatedAt, equals(_hour));
+      expect(pool.max, equals(10));
       expect(
         ApPool.arriving(max: 3, recoveryDelayS: 1800, ap: 4, at: _hour).value,
-        3,
+        equals(3),
       );
       expect(
         () => ApPool.arriving(max: 10, recoveryDelayS: 1, ap: -1, at: _hour),
@@ -70,9 +70,9 @@ void main() {
         at: Duration.zero,
       );
 
-      expect(pool.apAt(Duration.zero), 10);
-      expect(pool.apAt(_hour * 5), 15);
-      expect(pool.apAt(_hour * 30), 30);
+      expect(pool.apAt(Duration.zero), equals(10));
+      expect(pool.apAt(_hour * 5), equals(15));
+      expect(pool.apAt(_hour * 30), equals(30));
     });
 
     test('COMBAT-02 recovers at a constant rate, up to the maximum', () {

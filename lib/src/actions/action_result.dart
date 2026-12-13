@@ -97,7 +97,7 @@ final class CaptureContributed extends ActionResult {
     required this.at,
     required this.pool,
     required this.pot,
-    this.captured = false,
+    required this.captured,
   });
 
   /// The battle time of the contribution.

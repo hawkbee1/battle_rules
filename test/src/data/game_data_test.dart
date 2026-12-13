@@ -65,7 +65,7 @@ void main() {
     });
 
     test('ECO-07 a bought unit arrives with 10 AP (decision 256)', () {
-      expect(data.battle.purchase.arrivalAp, 10);
+      expect(data.battle.purchase.arrivalAp, equals(10));
     });
 
     test('decision 238 the plan default delay is one AP per hour, and '
@@ -947,7 +947,7 @@ void main() {
               .battle
               .purchase
               .arrivalAp,
-          0,
+          equals(0),
         );
       });
 

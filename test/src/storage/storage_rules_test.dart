@@ -195,15 +195,32 @@ void main() {
       expect(order.pool.apAt(_hour * 2), 0);
     });
 
-    test('HQ-33 the commander deploys for no AP', () {
+    test('HQ-33 the commander deploys for no AP, with 0 AP', () {
       final empty = pool(0, at: _hour);
       final order =
           deploy(from: empty, now: _hour, isCommander: true) as DeployStarts;
 
-      expect(order.at, _hour);
-      expect(order.pool.apAt(_hour), 0);
-      expect(storage.deployCost(isCommander: true), 0);
-      expect(storage.deployCost(isCommander: false), 6);
+      expect(order.at, equals(_hour));
+      expect(order.pool.apAt(_hour), equals(0));
+      // Neither the commander's absence nor a full cap stops him (UNIT-39).
+      final alone = deploy(
+        from: empty,
+        now: _hour,
+        commanderOnField: false,
+        hasRoom: false,
+        isCommander: true,
+      ) as DeployStarts;
+      expect(alone.pool.apAt(_hour), equals(0));
+    });
+
+    group('deployCost', () {
+      test('HQ-33 is nothing for the commander (decision 257)', () {
+        expect(storage.deployCost(isCommander: true), equals(0));
+      });
+
+      test('HQ-33 is deploy_ap for any other unit', () {
+        expect(storage.deployCost(isCommander: false), equals(6));
+      });
     });
 
     test('HQ-33 a deployment above the AP maximum is refused', () {
@@ -580,28 +597,11 @@ void main() {
             isCommander: isCommander,
           );
 
-      expect((deploy(9) as DeployRefused).reason, DeployRefusal.notEnoughAp);
-      expect((deploy(10) as DeployStarts).pool.apAt(Duration.zero), 0);
-    });
-
-    test('HQ-33 the commander deploys for no AP, with 0 AP', () {
-      final order = storage.deploy(
-        location: const Stored(),
-        pool: ApPool(
-          max: 30,
-          recoveryDelayS: 3600,
-          value: 0,
-          updatedAt: Duration.zero,
-        ),
-        now: Duration.zero,
-        nearestEnemyM: null,
-        lockedUntil: null,
-        commanderOnField: false,
-        hasRoom: false,
-        isCommander: true,
+      expect(
+        (deploy(9) as DeployRefused).reason,
+        equals(DeployRefusal.notEnoughAp),
       );
-
-      expect((order as DeployStarts).pool.apAt(Duration.zero), 0);
+      expect((deploy(10) as DeployStarts).pool.apAt(Duration.zero), equals(0));
     });
 
     test('HQ-35 the 24-hour lock after a full storage by choice', () {

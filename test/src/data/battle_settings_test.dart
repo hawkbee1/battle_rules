@@ -102,8 +102,8 @@ void main() {
     });
 
     test('ECO-07 reads the AP a bought unit arrives with', () {
-      expect(battle.purchase.arrivalAp, 4);
-      expect(battle.toData()['purchase'], {'arrival_ap': 4.0});
+      expect(battle.purchase.arrivalAp, equals(4));
+      expect(battle.toData()['purchase'], equals({'arrival_ap': 4.0}));
     });
 
     test('AI-07 reads the fire check of server-managed units', () {
