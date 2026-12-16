@@ -32,6 +32,7 @@ export 'src/data/terrain_data.dart' hide terrainFile;
 export 'src/data/units_data.dart' hide unitsFile;
 export 'src/economy/money.dart' hide commanderBuyer, guildChiefBuyer;
 export 'src/movement/movement_cost.dart';
+export 'src/names/names.dart';
 export 'src/progression/evolution.dart';
 export 'src/progression/section_level.dart';
 export 'src/progression/xp.dart';
