@@ -311,4 +311,66 @@ void main() {
       expect(pathUpTo([_sample('grass', 5)], 0), isEmpty);
     });
   });
+
+  group('HQ heal', () {
+    late HqSettings hq;
+
+    setUpAll(() => hq = parsePlanData().battle.hq);
+
+    ApPool pool(double ap) => ApPool(
+      max: hq.apMax,
+      recoveryDelayS: 3600,
+      value: ap,
+      updatedAt: Duration.zero,
+    );
+
+    ActionResult heal(ActionTarget target, {double ap = 30}) => healFromHq(
+      hq: hq,
+      target: target,
+      health: const Health(current: 50, max: 100),
+      pool: pool(ap),
+      now: Duration.zero,
+    );
+
+    test('HQ-50 pays hq.heal_ap from its own pool and restores hq.heal HP', () {
+      final healed = heal(const ActionTarget(friendly: true)) as Healed;
+
+      expect(healed.pool.value, hq.apMax - hq.healAp);
+      expect(healed.health.current, 50 + hq.heal);
+      expect(healed.at, Duration.zero);
+    });
+
+    test('HQ-50 never heals past the maximum', () {
+      final healed = healFromHq(
+        hq: hq,
+        target: const ActionTarget(friendly: true),
+        health: const Health(current: 95, max: 100),
+        pool: pool(30),
+        now: Duration.zero,
+      ) as Healed;
+
+      expect(healed.health.current, 100);
+    });
+
+    test('HQ-50 an enemy is refused', () {
+      expect(
+        refusal(heal(const ActionTarget(friendly: false))),
+        ActionRefusal.targetNotFriendly,
+      );
+    });
+
+    test('decision 139 the HQ itself is refused', () {
+      expect(
+        refusal(heal(const ActionTarget(friendly: true, isHq: true))),
+        ActionRefusal.targetIsHq,
+      );
+    });
+
+    test('COMBAT-06 a pool short of hq.heal_ap refuses', () {
+      expect(
+        refusal(heal(const ActionTarget(friendly: true), ap: hq.healAp - 1)),
+        ActionRefusal.notEnoughAp,
+      );
+    });
+  });
 }

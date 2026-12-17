@@ -81,6 +81,9 @@ final class BattleSettings {
         apMax: hq.number('ap_max'),
         apPerM: hq.number('ap_per_m'),
         speedMPerH: hq.number('speed_m_per_h'),
+        heal: hq.number('heal'),
+        healAp: hq.number('heal_ap'),
+        healRangeM: hq.number('heal_range_m'),
         hitBox: readHitBox(hq),
       ),
       victory: VictorySettings(
@@ -194,6 +197,9 @@ final class BattleSettings {
       'ap_max': hq.apMax,
       'ap_per_m': hq.apPerM,
       'speed_m_per_h': hq.speedMPerH,
+      'heal': hq.heal,
+      'heal_ap': hq.healAp,
+      'heal_range_m': hq.healRangeM,
       'hit_box_m': {
         'width': hq.hitBox.width,
         'length': hq.hitBox.length,
@@ -349,6 +355,9 @@ final class HqSettings {
     required this.apMax,
     required this.apPerM,
     required this.speedMPerH,
+    required this.heal,
+    required this.healAp,
+    required this.healRangeM,
     required this.hitBox,
   });
 
@@ -363,6 +372,15 @@ final class HqSettings {
 
   /// Speed, in metres per hour.
   final double speedMPerH;
+
+  /// HP its heal restores (HQ-50).
+  final double heal;
+
+  /// AP its heal costs, from its own pool.
+  final double healAp;
+
+  /// How far from the HQ a unit can be healed, in metres.
+  final double healRangeM;
 
   /// Hit volume for first-person shots.
   final HitBox hitBox;

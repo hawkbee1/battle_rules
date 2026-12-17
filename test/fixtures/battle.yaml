@@ -31,6 +31,9 @@ hq:
   ap_max: 20
   ap_per_m: 0.5
   speed_m_per_h: 3
+  heal: 15
+  heal_ap: 6
+  heal_range_m: 12
   hit_box_m: { width: 15, length: 18, height: 6 }
 
 victory:
