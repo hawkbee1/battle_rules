@@ -34,6 +34,7 @@ hq:
   heal: 15
   heal_ap: 6
   heal_range_m: 12
+  sight_m: 25
   hit_box_m: { width: 15, length: 18, height: 6 }
 
 victory:

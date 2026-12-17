@@ -478,6 +478,13 @@ void main() {
           );
         });
 
+        test('HQ-52 the HQ sees some distance', () {
+          expect(
+            () => parseFixtures(battle: {'  sight_m: 25\n': '  sight_m: 0\n'}),
+            throwsDataError('battle.yaml', 'hq.sight_m', 0.0, 'above 0'),
+          );
+        });
+
         test('an HQ heal costs AP, and no more than its pool holds', () {
           expect(
             () => parseFixtures(battle: {'  heal_ap: 6\n': '  heal_ap: 0\n'}),

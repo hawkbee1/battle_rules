@@ -83,7 +83,7 @@ void main() {
       expect(hq.apMax, 20);
       expect(hq.apPerM, 0.5);
       expect(hq.speedMPerH, 3);
-      expect([hq.heal, hq.healAp, hq.healRangeM], [15, 6, 12]);
+      expect([hq.heal, hq.healAp, hq.healRangeM, hq.sightM], [15, 6, 12, 25]);
       expect(
         [hq.hitBox.width, hq.hitBox.length, hq.hitBox.height],
         [15, 18, 6],

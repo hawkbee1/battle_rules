@@ -84,6 +84,7 @@ final class BattleSettings {
         heal: hq.number('heal'),
         healAp: hq.number('heal_ap'),
         healRangeM: hq.number('heal_range_m'),
+        sightM: hq.number('sight_m'),
         hitBox: readHitBox(hq),
       ),
       victory: VictorySettings(
@@ -200,6 +201,7 @@ final class BattleSettings {
       'heal': hq.heal,
       'heal_ap': hq.healAp,
       'heal_range_m': hq.healRangeM,
+      'sight_m': hq.sightM,
       'hit_box_m': {
         'width': hq.hitBox.width,
         'length': hq.hitBox.length,
@@ -358,6 +360,7 @@ final class HqSettings {
     required this.heal,
     required this.healAp,
     required this.healRangeM,
+    required this.sightM,
     required this.hitBox,
   });
 
@@ -381,6 +384,9 @@ final class HqSettings {
 
   /// How far from the HQ a unit can be healed, in metres.
   final double healRangeM;
+
+  /// How far the HQ sees around it, in metres (HQ-52).
+  final double sightM;
 
   /// Hit volume for first-person shots.
   final HitBox hitBox;

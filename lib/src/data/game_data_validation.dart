@@ -234,6 +234,9 @@ void _checkHqHeal(HqSettings hq) {
   if (hq.healRangeM <= 0) {
     _fail(battleFile, 'hq.heal_range_m', hq.healRangeM, 'must be above 0');
   }
+  if (hq.sightM <= 0) {
+    _fail(battleFile, 'hq.sight_m', hq.sightM, 'must be above 0');
+  }
   if (hq.healAp <= 0 || hq.healAp > hq.apMax) {
     _fail(
       battleFile,
