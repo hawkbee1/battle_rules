@@ -208,28 +208,31 @@ void main() {
     });
   });
 
-  group('HQ move', () {
+  group('HQ move, the unit move of the hq type', () {
     late GameData data;
     late MovementCost cost;
+    late UnitType hq;
 
     setUpAll(() {
       data = parsePlanData();
       cost = MovementCost(data.terrain);
+      hq = data.units.unitTypes['hq']!;
     });
 
     ApPool hqPool({double? ap}) => ApPool(
-      max: data.battle.hq.apMax,
+      max: hq.stats.apMax,
       recoveryDelayS: data.battle.ap.recoveryDelayS,
-      value: ap ?? data.battle.hq.apMax,
+      value: ap ?? hq.stats.apMax,
       updatedAt: Duration.zero,
     );
 
-    HqMoveResult tryMove(
+    UnitMoveResult tryMove(
       List<PathSample> path, {
+      UnitType? type,
       ApPool? pool,
       double? unitAt,
-    }) => moveHq(
-      hq: data.battle.hq,
+    }) => moveUnit(
+      type: type ?? hq,
       cost: cost,
       pool: pool ?? hqPool(),
       start: Duration.zero,
@@ -237,13 +240,23 @@ void main() {
       unitInPathAtM: unitAt,
     );
 
-    HqMove move(List<PathSample> path, {ApPool? pool, double? unitAt}) =>
-        tryMove(path, pool: pool, unitAt: unitAt) as HqMove;
+    UnitMove move(List<PathSample> path, {ApPool? pool, double? unitAt}) =>
+        tryMove(path, pool: pool, unitAt: unitAt) as UnitMove;
+
+    test('HQ-14 decision 265 a 20 m move on flat grass costs 4 AP and takes '
+        '4 hours', () {
+      final moved = move([_sample('grass', 20)]);
+
+      expect(
+        moved.movement.arrivesAt.inMicroseconds,
+        closeTo(const Duration(hours: 4).inMicroseconds, 1000),
+      );
+      expect(hqPool().value - moved.movement.pool.value, closeTo(4, 1e-9));
+    });
 
     test('HQ-14 the HQ drains its own AP faster in mud than on grass', () {
-      final hq = data.battle.hq;
       final mudFactor = data.terrain.terrainTypes['mud']!.apMultiplier['push']!;
-      final hours = 10 / hq.speedMPerH;
+      final hours = 10 / hq.stats.moveSpeed / Duration.secondsPerHour;
       final mud = move([_sample('mud', 10)]);
       final grass = move([_sample('grass', 10)]);
 
@@ -251,8 +264,8 @@ void main() {
       expect(
         mud.movement.pool.apAt(mud.movement.arrivesAt),
         closeTo(
-          hq.apMax -
-              10 * hq.apPerM * mudFactor +
+          hq.stats.apMax -
+              10 * hq.stats.apPerM * mudFactor +
               hours * Duration.secondsPerHour / data.battle.ap.recoveryDelayS,
           1e-6,
         ),
@@ -262,14 +275,13 @@ void main() {
     });
 
     test('HQ-14 refuses an HQ move beyond its AP', () {
-      final hq = data.battle.hq;
       final mudFactor = data.terrain.terrainTypes['mud']!.apMultiplier['push']!;
-      final price = 10 * hq.apPerM * mudFactor;
+      final price = 10 * hq.stats.apPerM * mudFactor;
 
       expect(
         (tryMove([
           _sample('mud', 10),
-        ], pool: hqPool(ap: price * 0.99)) as HqMoveRefused).reason,
+        ], pool: hqPool(ap: price * 0.99)) as UnitMoveRefused).reason,
         MoveRefusal.notEnoughAp,
       );
       expect(
@@ -279,13 +291,12 @@ void main() {
     });
 
     test('HQ-12 a unit in its path ends the order there', () {
-      final hq = data.battle.hq;
       final moved = move([_sample('grass', 5), _sample('road', 5)], unitAt: 7);
 
       expect(moved.endedByUnit, isTrue);
       expect(
         moved.movement.arrivesAt.inMicroseconds,
-        closeTo(7 / hq.speedMPerH * Duration.microsecondsPerHour, 1),
+        closeTo(7 / hq.stats.moveSpeed * Duration.microsecondsPerSecond, 1),
       );
     });
 
@@ -295,10 +306,28 @@ void main() {
       expect(moved.endedByUnit, isFalse);
     });
 
+    test('decision 240 a unit whose type stops before units is not ended by '
+        'one in its path: the caller stopped it before', () {
+      final soldier = data.units.unitTypes['soldier']!;
+      final moved = tryMove(
+        [_sample('grass', 5)],
+        type: soldier,
+        pool: ApPool(
+          max: 30,
+          recoveryDelayS: 3600,
+          value: 30,
+          updatedAt: Duration.zero,
+        ),
+        unitAt: 2,
+      ) as UnitMove;
+
+      expect(moved.endedByUnit, isFalse);
+    });
+
     test('HQ-10 the HQ moves on its own with the push profile, so a forest '
         'stops it', () {
       expect(
-        (tryMove([_sample('forest_floor', 3)]) as HqMoveRefused).reason,
+        (tryMove([_sample('forest_floor', 3)]) as UnitMoveRefused).reason,
         MoveRefusal.impassable,
       );
     });
@@ -312,41 +341,52 @@ void main() {
     });
   });
 
-  group('HQ heal', () {
-    late HqSettings hq;
+  group('HQ heal, the unit heal of the hq type', () {
+    late UnitType hq;
+    late RoleActionRules rules;
 
-    setUpAll(() => hq = parsePlanData().battle.hq);
+    setUpAll(() {
+      final data = parsePlanData();
+      hq = data.units.unitTypes['hq']!;
+      rules = RoleActionRules(combat: data.combat, terrain: data.terrain);
+    });
 
     ApPool pool(double ap) => ApPool(
-      max: hq.apMax,
+      max: hq.stats.apMax,
       recoveryDelayS: 3600,
       value: ap,
       updatedAt: Duration.zero,
     );
 
-    ActionResult heal(ActionTarget target, {double ap = 30}) => healFromHq(
-      hq: hq,
+    ActionResult heal(
+      ActionTarget target, {
+      double ap = 30,
+      Health health = const Health(current: 50, max: 100),
+    }) => rules.heal(
+      unit: hq,
       target: target,
-      health: const Health(current: 50, max: 100),
+      health: health,
       pool: pool(ap),
       now: Duration.zero,
     );
 
-    test('HQ-50 pays hq.heal_ap from its own pool and restores hq.heal HP', () {
+    test('HQ-50 pays heal_ap from its own pool and restores heal HP', () {
       final healed = heal(const ActionTarget(friendly: true)) as Healed;
 
-      expect(healed.pool.value, hq.apMax - hq.healAp);
-      expect(healed.health.current, 50 + hq.heal);
+      expect(healed.pool.value, hq.stats.apMax - hq.role.heal!.ap);
+      expect(healed.health.current, 50 + hq.role.heal!.hp);
       expect(healed.at, Duration.zero);
     });
 
+    test('HQ-50 the HQ reaches 20 m and earns no money', () {
+      expect(hq.role.heal!.rangeM, 20);
+      expect(hq.role.heal!.earnsMoney, isFalse);
+    });
+
     test('HQ-50 never heals past the maximum', () {
-      final healed = healFromHq(
-        hq: hq,
-        target: const ActionTarget(friendly: true),
+      final healed = heal(
+        const ActionTarget(friendly: true),
         health: const Health(current: 95, max: 100),
-        pool: pool(30),
-        now: Duration.zero,
       ) as Healed;
 
       expect(healed.health.current, 100);
@@ -361,14 +401,16 @@ void main() {
 
     test('decision 139 the HQ itself is refused', () {
       expect(
-        refusal(heal(const ActionTarget(friendly: true, isHq: true))),
+        refusal(heal(const ActionTarget(friendly: true, healable: false))),
         ActionRefusal.targetIsHq,
       );
     });
 
-    test('COMBAT-06 a pool short of hq.heal_ap refuses', () {
+    test('COMBAT-06 a pool short of heal_ap refuses', () {
       expect(
-        refusal(heal(const ActionTarget(friendly: true), ap: hq.healAp - 1)),
+        refusal(
+          heal(const ActionTarget(friendly: true), ap: hq.role.heal!.ap - 1),
+        ),
         ActionRefusal.notEnoughAp,
       );
     });

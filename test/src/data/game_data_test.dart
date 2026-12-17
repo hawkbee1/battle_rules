@@ -171,7 +171,7 @@ void main() {
     test('loads the fixtures without error', () {
       final data = parseFixtures();
 
-      expect(data.units.unitTypes, hasLength(11));
+      expect(data.units.unitTypes, hasLength(12));
       expect(data.combat.weaponTypes, hasLength(3));
       expect(data.terrain.terrainTypes, hasLength(6));
       expect(data.battle.ap.max, 20);
@@ -321,7 +321,8 @@ void main() {
             'units.yaml',
             'units.jeep.movement_class',
             'wheel',
-            'not in terrain.yaml movement_classes [foot, wheeled, tracked]',
+            'not in terrain.yaml movement_classes or push '
+                '[foot, wheeled, tracked, push]',
           ),
         );
       });
@@ -461,38 +462,103 @@ void main() {
         expect(data.economy.priceOf(testUnitId), 0);
       });
 
-      group('HQ-50 checks the heal of the HQ', () {
-        test('an HQ heal restores HP', () {
+      group('UNIT-35 HQ-50 checks every heal', () {
+        test('a heal restores HP', () {
           expect(
-            () => parseFixtures(battle: {'  heal: 15\n': '  heal: 0\n'}),
-            throwsDataError('battle.yaml', 'hq.heal', 0.0, 'above 0'),
+            () => parseFixtures(units: {'heal: 16, ': 'heal: 0, '}),
+            throwsDataError('units.yaml', 'units.hq.role.heal', 0.0, 'above 0'),
           );
         });
 
-        test('an HQ heal reaches some distance', () {
+        test('a heal reaches some distance', () {
           expect(
             () => parseFixtures(
-              battle: {'  heal_range_m: 12\n': '  heal_range_m: 0\n'},
+              units: {'heal_range_m: 12, ': 'heal_range_m: 0, '},
             ),
-            throwsDataError('battle.yaml', 'hq.heal_range_m', 0.0, 'above 0'),
+            throwsDataError(
+              'units.yaml',
+              'units.hq.role.heal_range_m',
+              0.0,
+              'above 0',
+            ),
           );
         });
 
-        test('HQ-52 the HQ sees some distance', () {
+        test('a heal costs AP, and no more than its pool holds', () {
           expect(
-            () => parseFixtures(battle: {'  sight_m: 25\n': '  sight_m: 0\n'}),
-            throwsDataError('battle.yaml', 'hq.sight_m', 0.0, 'above 0'),
+            () => parseFixtures(units: {'heal_ap: 7, ': 'heal_ap: 0, '}),
+            throwsDataError(
+              'units.yaml',
+              'units.hq.role.heal_ap',
+              0.0,
+              'above 0',
+            ),
+          );
+          expect(
+            () => parseFixtures(units: {'heal_ap: 7, ': 'heal_ap: 21, '}),
+            throwsDataError(
+              'units.yaml',
+              'units.hq.role.heal_ap',
+              21.0,
+              'at most ap_max',
+            ),
+          );
+        });
+      });
+
+      group('HQ-01 HQ-17 decision 265 the one-per-team unit', () {
+        test('is exactly one unit type', () {
+          expect(
+            () => parseFixtures(units: {'    one_per_team: true\n': ''}),
+            throwsDataError(
+              'units.yaml',
+              'units.*.one_per_team',
+              <String>[],
+              'exactly one',
+            ),
+          );
+          expect(
+            () => parseFixtures(
+              units: {
+                '    leads_section: true\n':
+                    '    leads_section: true\n    one_per_team: true\n',
+              },
+            ),
+            throwsDataError('units.yaml', 'units.*.one_per_team', [
+              'commander',
+              'hq',
+            ], 'exactly one'),
           );
         });
 
-        test('an HQ heal costs AP, and no more than its pool holds', () {
+        test('has no weapon', () {
           expect(
-            () => parseFixtures(battle: {'  heal_ap: 6\n': '  heal_ap: 0\n'}),
-            throwsDataError('battle.yaml', 'hq.heal_ap', 0.0, 'above 0'),
+            () => parseFixtures(
+              units: {
+                'vision_range: 25 }\n    weapons: { default: null, '
+                        'allowed: [] }':
+                    'vision_range: 25 }\n    weapons: { default: rifle, '
+                    'allowed: [rifle] }',
+              },
+            ),
+            throwsDataError(
+              'units.yaml',
+              'units.hq.weapons',
+              'rifle',
+              'no weapon',
+            ),
           );
+        });
+
+        test('is owned by its team', () {
           expect(
-            () => parseFixtures(battle: {'  heal_ap: 6\n': '  heal_ap: 21\n'}),
-            throwsDataError('battle.yaml', 'hq.heal_ap', 21.0, 'at most'),
+            () => parseFixtures(units: {'    owner: team_manager\n': ''}),
+            throwsDataError(
+              'units.yaml',
+              'units.hq.owner',
+              'ownSection',
+              'team_manager',
+            ),
           );
         });
       });
@@ -522,15 +588,6 @@ void main() {
             null,
             'missing',
           ),
-        );
-      });
-
-      test('HQ-22 rejects an HQ without a hit box', () {
-        expect(
-          () => parseFixtures(
-            battle: {'  hit_box_m: { width: 15, length: 18, height: 6 }\n': ''},
-          ),
-          throwsDataError('battle.yaml', 'hq.hit_box_m', null, 'missing'),
         );
       });
 
@@ -803,9 +860,9 @@ void main() {
           () => parseFixtures(units: {'heal_ap: 6': 'heal_ap: 30'}),
           throwsDataError(
             'units.yaml',
-            'units.medic.actions',
-            'heal',
-            'costs 30.0 AP up front, more than its ap_max 20.0',
+            'units.medic.role.heal_ap',
+            30.0,
+            'at most ap_max 20.0',
           ),
         );
       });
@@ -836,14 +893,28 @@ void main() {
         );
       });
 
-      test('UNIT-38 rejects a healer without heal_ap', () {
+      test('UNIT-38 rejects a healer without a heal', () {
+        expect(
+          () => parseFixtures(
+            units: {'heal: 15, heal_ap: 6, heal_range_m: 15, ': ''},
+          ),
+          throwsDataError(
+            'units.yaml',
+            'units.medic.role.heal_ap',
+            null,
+            'missing: it lists heal',
+          ),
+        );
+      });
+
+      test('UNIT-35 rejects a heal without heal_ap', () {
         expect(
           () => parseFixtures(units: {'heal: 15, heal_ap: 6, ': 'heal: 15, '}),
           throwsDataError(
             'units.yaml',
             'units.medic.role.heal_ap',
             null,
-            'missing: it lists heal',
+            'missing',
           ),
         );
       });

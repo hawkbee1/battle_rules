@@ -211,7 +211,7 @@ final class Evolution {
       ),
       role: role.withEvolvable(
         auraRadius: raisedRole(EvolvableStat.auraRadius, role.auraRadius),
-        heal: raisedRole(EvolvableStat.heal, role.heal),
+        heal: raisedRole(EvolvableStat.heal, role.heal?.hp),
         relayRange: raisedRole(EvolvableStat.relayRange, role.relayRange),
         maxTotalWeight: raisedRole(
           EvolvableStat.maxTotalWeight,

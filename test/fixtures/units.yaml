@@ -10,6 +10,7 @@ units:
     hit_box_m: { width: 0.5, length: 0.5, height: 2 }
     base: { weight: 1, hp: 100, ap_max: 20, ap_per_m: 1, attack: 10, defense: 10, move_speed: 4, vision_range: 100 }
     weapons: { default: rifle, allowed: [rifle] }
+    leads_section: true
     actions: [capture, push]
     role: { aura_radius: 25 }
     permadeath: false
@@ -42,7 +43,7 @@ units:
     base: { weight: 1, hp: 70, ap_max: 20, ap_per_m: 1, attack: 4, defense: 3, move_speed: 4, vision_range: 90 }
     weapons: { default: rifle, allowed: [rifle] }
     actions: [heal]
-    role: { heal: 15, heal_ap: 6, earns_money_when_healing: true }
+    role: { heal: 15, heal_ap: 6, heal_range_m: 15, earns_money_when_healing: true }
   radio:
     category: radio
     base_power: 10  # added to the sum of a section\'s power (SOC-05); placeholder
@@ -58,6 +59,7 @@ units:
     category: encampment
     base_power: 10  # added to the sum of a section\'s power (SOC-05); placeholder
     owner: guild_commander
+    storage_place: guild
     purchasable_by: guild_commander
     counts_in_section_cap: false
     storable: false
@@ -66,6 +68,25 @@ units:
     hit_box_m: { width: 8, length: 10, height: 4 }
     base: { weight: 40, hp: 300, ap_max: 20, ap_per_m: 0.5, attack: 0, defense: 0, move_speed: 1, vision_range: 40 }
     weapons: { default: null, allowed: [] }
+  hq:
+    category: hq
+    base_power: 0
+    owner: team_manager
+    one_per_team: true
+    storage_place: sections_without_guild
+    counts_in_section_cap: false
+    storable: false
+    healable: false
+    movement_class: push
+    unit_in_path: ends_order
+    fall_crushes: true
+    armor_type: structure
+    hit_box_m: { width: 15, length: 18, height: 6 }
+    base: { weight: 1000, hp: 800, ap_max: 20, ap_per_m: 0.5, attack: 0, defense: 0, move_speed: 0.0008333333333333334, vision_range: 25 }
+    weapons: { default: null, allowed: [] }
+    actions:
+      - heal
+    role: { heal: 16, heal_ap: 7, heal_range_m: 12, transportable: false }
   jeep:
     category: vehicle
     base_power: 10  # added to the sum of a section\'s power (SOC-05); placeholder
@@ -115,7 +136,7 @@ units:
     base: { weight: 1, hp: 100, ap_max: 500, ap_per_m: 1, attack: 10, defense: 10, move_speed: 4, vision_range: 200 }
     weapons: { default: rifle, allowed: [rifle, cannon, charge] }
     actions: [capture, push, build, repair, heal, observe]
-    role: { build: [bridge], repair: true, observe: { vision_bonus_m: 25, duration_s: 500, ap: 7, can_move: false }, heal: 14, heal_ap: 5, relay_range: 110, shares_with: all_sections_of_team }
+    role: { build: [bridge], repair: true, observe: { vision_bonus_m: 25, duration_s: 500, ap: 7, can_move: false }, heal: 14, heal_ap: 5, heal_range_m: 15, relay_range: 110, shares_with: all_sections_of_team }
 
 progression:
   xp_sources: { hit: 1, kill: 10, role_action: 3, capture: 40, hq_hit: 4, hq_destruction: 12 }

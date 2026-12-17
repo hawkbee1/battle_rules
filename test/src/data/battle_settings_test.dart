@@ -76,20 +76,6 @@ void main() {
       expect(battle.capture.radiusM, 25);
     });
 
-    test('reads the HQ and its hit box', () {
-      final hq = battle.hq;
-
-      expect(hq.hp, 800);
-      expect(hq.apMax, 20);
-      expect(hq.apPerM, 0.5);
-      expect(hq.speedMPerH, 3);
-      expect([hq.heal, hq.healAp, hq.healRangeM, hq.sightM], [15, 6, 12, 25]);
-      expect(
-        [hq.hitBox.width, hq.hitBox.length, hq.hitBox.height],
-        [15, 18, 6],
-      );
-    });
-
     test('reads victory, storage, weather and the redeploy lock', () {
       expect(battle.victory.relicsToHold, 3);
       expect(battle.victory.holdS, 3600);
@@ -117,7 +103,6 @@ void main() {
       final again = BattleSettings.parse(jsonEncode(data));
 
       expect(again.toData(), equals(data));
-      expect(again.hq.hitBox.height, 6);
       expect(again.weather.states, ['clear', 'fog']);
       expect(data['ap'], {'max': 20.0, 'recovery_delay_s': 1800});
       expect(data['test_units'], isFalse);
@@ -134,7 +119,6 @@ void main() {
         expect(own.ap.recoveryDelayS, 1);
         expect(own.testUnits, isTrue);
         expect(own.ap.max, battle.ap.max);
-        expect(own.hq.hitBox.height, battle.hq.hitBox.height);
         expect(own.weather.states, battle.weather.states);
         expect(battle.ap.recoveryDelayS, 1800);
         expect(battle.testUnits, isFalse);

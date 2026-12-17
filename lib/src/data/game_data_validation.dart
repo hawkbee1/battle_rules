@@ -33,7 +33,8 @@ void validateGameData({
   _checkSlopeRows(terrain);
   _checkApMax(units, battle.ap.max);
   _checkRecoveryDelay(battle.ap);
-  _checkHqHeal(battle.hq);
+  _checkHeals(units);
+  _checkOnePerTeam(units);
   _checkProjectileSpeeds(combat);
   _checkCraterWeapons(combat);
   _checkSpeedCaps(units);
@@ -62,7 +63,6 @@ void validateSettings({
 }) {
   _checkApMax(units, battle.ap.max);
   _checkRecoveryDelay(battle.ap);
-  _checkHqHeal(battle.hq);
   _checkUpFrontAp(units, combat, terrain, battle);
   _checkTeams(battle);
   _checkBattleStart(battle.battleStart);
@@ -166,18 +166,20 @@ void _checkSizeFactors(CombatData combat) {
 }
 
 /// MAP-15: every unit's ground movement class is one of `terrain.yaml`
-/// movement_classes, so its `ap_multiplier` column exists.
+/// movement_classes, or the `push` profile of a unit that moves like a
+/// pushed relic (the HQ, decision 177), so its `ap_multiplier` column
+/// exists.
 void _checkMovementClasses(UnitsData units, TerrainData terrain) {
+  final allowed = [...terrain.movementClasses, MovementProfile.push.name];
   for (final unit in units.unitTypes.values) {
     final movementClass = unit.movementClass;
-    if (movementClass != null &&
-        !terrain.movementClasses.contains(movementClass)) {
+    if (movementClass != null && !allowed.contains(movementClass)) {
       _fail(
         unitsFile,
         'units.${unit.id}.movement_class',
         movementClass,
-        'not in $terrainFile movement_classes '
-            '${_list(terrain.movementClasses)}',
+        'not in $terrainFile movement_classes or push '
+            '${_list(allowed)}',
       );
     }
   }
@@ -225,24 +227,58 @@ void _checkApMax(UnitsData units, double max) {
   }
 }
 
-/// HQ-50: the HQ's heal restores HP, reaches some distance and costs AP its
-/// own pool can hold, else every heal would be refused.
-void _checkHqHeal(HqSettings hq) {
-  if (hq.heal <= 0) {
-    _fail(battleFile, 'hq.heal', hq.heal, 'must be above 0');
+/// UNIT-35, HQ-50: a heal restores HP, reaches some distance and costs AP
+/// the healer's pool can hold, else every heal would be refused.
+void _checkHeals(UnitsData units) {
+  for (final unit in units.unitTypes.values) {
+    final heal = unit.role.heal;
+    if (heal == null) continue;
+    final key = 'units.${unit.id}.role';
+    if (heal.hp <= 0) _fail(unitsFile, '$key.heal', heal.hp, 'must be above 0');
+    if (heal.rangeM <= 0) {
+      _fail(unitsFile, '$key.heal_range_m', heal.rangeM, 'must be above 0');
+    }
+    if (heal.ap <= 0 || heal.ap > unit.stats.apMax) {
+      _fail(
+        unitsFile,
+        '$key.heal_ap',
+        heal.ap,
+        'must be above 0 and at most ap_max ${unit.stats.apMax}',
+      );
+    }
   }
-  if (hq.healRangeM <= 0) {
-    _fail(battleFile, 'hq.heal_range_m', hq.healRangeM, 'must be above 0');
-  }
-  if (hq.sightM <= 0) {
-    _fail(battleFile, 'hq.sight_m', hq.sightM, 'must be above 0');
-  }
-  if (hq.healAp <= 0 || hq.healAp > hq.apMax) {
+}
+
+/// HQ-01, HQ-17, decision 265: one unit type is each team's one unit (the
+/// HQ); it has no weapon and its team's manager orders it.
+void _checkOnePerTeam(UnitsData units) {
+  final types = [
+    for (final unit in units.unitTypes.values)
+      if (unit.life.onePerTeam) unit,
+  ];
+  if (types.length != 1) {
     _fail(
-      battleFile,
-      'hq.heal_ap',
-      hq.healAp,
-      'must be above 0 and at most hq.ap_max ${hq.apMax}',
+      unitsFile,
+      'units.*.one_per_team',
+      types.map((unit) => unit.id).toList(),
+      'must be true for exactly one unit type',
+    );
+  }
+  final hq = types.single;
+  if (hq.weapons.defaultWeapon != null || hq.weapons.allowed.isNotEmpty) {
+    _fail(
+      unitsFile,
+      'units.${hq.id}.weapons',
+      hq.weapons.defaultWeapon,
+      'a one-per-team unit has no weapon (HQ-17)',
+    );
+  }
+  if (hq.owner != UnitOwnership.teamManager) {
+    _fail(
+      unitsFile,
+      'units.${hq.id}.owner',
+      hq.owner.name,
+      'a one-per-team unit is owned by its team (team_manager)',
     );
   }
 }
@@ -450,7 +486,7 @@ void _checkTrees(UnitsData units) {
         EvolvableStat.relayRange => type.role.relayRange,
         EvolvableStat.auraRadius => type.role.auraRadius,
         EvolvableStat.maxTotalWeight => type.role.maxTotalWeight,
-        EvolvableStat.heal => type.role.heal,
+        EvolvableStat.heal => type.role.heal?.hp,
         _ => null,
       };
       if (base == null) {
@@ -465,7 +501,7 @@ void _checkTrees(UnitsData units) {
 void _checkPurchases(UnitsData units, CombatData combat, EconomyData economy) {
   const buyers = [commanderBuyer, guildChiefBuyer];
   for (final unit in units.unitTypes.values) {
-    final buyer = unit.purchasableBy;
+    final buyer = unit.life.purchasableBy;
     if (buyer != null && !buyers.contains(buyer)) {
       _fail(
         unitsFile,
@@ -522,7 +558,7 @@ double _upFrontAp(
     UnitAction.push => combat.push.contributionAp,
     UnitAction.repair => combat.actions.repair.ap,
     UnitAction.heal =>
-      unit.role.healAp ??
+      unit.role.heal?.ap ??
           _fail(unitsFile, '$key.heal_ap', null, 'missing: it lists heal'),
     UnitAction.observe =>
       unit.role.observe?.ap ??

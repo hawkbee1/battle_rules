@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:battle_rules/src/ap/ap_pool.dart';
 import 'package:battle_rules/src/ap/movement.dart';
-import 'package:battle_rules/src/data/battle_settings.dart';
 import 'package:battle_rules/src/data/combat_data.dart';
 import 'package:battle_rules/src/data/terrain_data.dart';
 import 'package:battle_rules/src/data/units_data.dart';
@@ -62,14 +61,6 @@ final class Mover {
           : [?unit.movementClass, if (unit.canSail) MovementProfile.sail.name],
     );
   }
-
-  /// The moving HQ: `hq.ap_per_m` from its own AP, with the `push` profile
-  /// (decision 177).
-  factory hq(HqSettings hq) => Mover(
-    apPerM: hq.apPerM,
-    speedMps: hq.speedMPerH / Duration.secondsPerHour,
-    modes: [MovementProfile.push.name],
-  );
 
   /// A pushed relic: `push.pot_ap_per_m` from its push pot, with the `push`
   /// profile (COMBAT-08, decision 175).

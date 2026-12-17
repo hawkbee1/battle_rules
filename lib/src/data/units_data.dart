@@ -40,6 +40,41 @@ enum Capability {
   sail,
 }
 
+/// Who a unit belongs to, and so who orders it and whom its sight and its
+/// own state go to (`owner`; stack decision 7, decision 265).
+enum UnitOwnership {
+  /// The section that bought or deployed it: most units.
+  ownSection,
+
+  /// The section of its guild's chief (`guild_commander`): the guild camp,
+  /// handed over with the chief's role (decision 214).
+  guildChief,
+
+  /// Its team (`team_manager`): the team's HQ manager orders it, and every
+  /// section of the team gets its sight and its own state (HQ-05, HQ-09,
+  /// decision 264).
+  teamManager,
+}
+
+/// What a unit standing in the path does to a move (`unit_in_path`).
+enum UnitInPath {
+  /// The mover goes round it or stops before it (decision 240).
+  stopsBefore,
+
+  /// It ends the move order where the mover meets it (HQ-12).
+  endsOrder,
+}
+
+/// Whose storage place a unit is (`storage_place`, HQ-03, decision 28).
+enum StoragePlaceRule {
+  /// Its guild's: the guild camp.
+  guild,
+
+  /// The sections of its team that are in no guild, or whose guild has no
+  /// camp: the HQ (HQ-03, HQ-27).
+  sectionsWithoutGuild,
+}
+
 /// {@template units_data}
 /// The `units.yaml` game data file: unit types, progression and evolution
 /// trees.
@@ -99,11 +134,11 @@ final class UnitType {
     required this.weapons,
     required this.actions,
     required this.role,
-    required this.permadeath,
-    required this.purchasableBy,
-    required this.owner,
-    required this.countsInSectionCap,
-    required this.storable,
+    required this.life,
+    this.owner = UnitOwnership.ownSection,
+    this.unitInPath = UnitInPath.stopsBefore,
+    this.fallCrushes = false,
+    this.storagePlace,
   });
 
   /// The unit type's key in `units`, for example `soldier`.
@@ -115,8 +150,9 @@ final class UnitType {
   /// What the unit adds to the power of its section (`base_power`, SOC-05).
   final double basePower;
 
-  /// Its ground movement class (`foot`, `wheeled`, `tracked`); null for a
-  /// unit that moves only on water (a boat).
+  /// Its ground movement class (`foot`, `wheeled`, `tracked`), or the
+  /// `push` profile for a unit that moves like a pushed relic (the HQ,
+  /// decision 177); null for a unit that moves only on water (a boat).
   final String? movementClass;
 
   /// Its capabilities (`flying`, `sail`).
@@ -145,22 +181,21 @@ final class UnitType {
   /// unit's effective values in a type that `Evolution.evolve` made.
   final UnitRole role;
 
-  /// Whether its death is final. Only the commander has `permadeath: false`:
-  /// it resurrects in storage (decisions 80, 125).
-  final bool permadeath;
+  /// How it comes into a battle, leaves it and is cared for.
+  final UnitLife life;
 
-  /// Who may buy it, when the file says so (`purchasable_by`).
-  final String? purchasableBy;
+  /// Who it belongs to (`owner`).
+  final UnitOwnership owner;
 
-  /// Whose section it belongs to, when the file says so (`owner`).
-  final String? owner;
+  /// What a unit standing in its path does to its move (`unit_in_path`).
+  final UnitInPath unitInPath;
 
-  /// Whether it counts in the section size cap; true unless the file says
-  /// otherwise (decision 127).
-  final bool countsInSectionCap;
+  /// Whether it crushes the units where it lands after a fall over an
+  /// island's edge, as a relic does (`fall_crushes`, HQ-48).
+  final bool fallCrushes;
 
-  /// Whether it can be stored; true unless the file says otherwise.
-  final bool storable;
+  /// Whose storage place it is, when it is one (`storage_place`).
+  final StoragePlaceRule? storagePlace;
 
   /// Whether it has the `flying` capability.
   bool get canFly => capabilities.contains(Capability.flying);
@@ -184,12 +219,97 @@ final class UnitType {
         weapons: weapons,
         actions: actions,
         role: role,
-        permadeath: permadeath,
-        purchasableBy: purchasableBy,
+        life: life,
         owner: owner,
-        countsInSectionCap: countsInSectionCap,
-        storable: storable,
+        unitInPath: unitInPath,
+        fallCrushes: fallCrushes,
+        storagePlace: storagePlace,
       );
+}
+
+/// {@template unit_life}
+/// How a unit type comes into a battle, leaves it and is cared for: the
+/// values of the unit's life (stack decision 7).
+/// {@endtemplate}
+final class UnitLife {
+  /// {@macro unit_life}
+  const new({
+    this.permadeath = true,
+    this.leadsSection = false,
+    this.onePerTeam = false,
+    this.purchasableBy,
+    this.countsInSectionCap = true,
+    this.storable = true,
+    this.transportable = true,
+    this.healable = true,
+  });
+
+  /// Whether its death is final. Only the commander has `permadeath: false`:
+  /// it resurrects in storage (decisions 80, 125).
+  final bool permadeath;
+
+  /// Whether it leads its section (`leads_section`): the commander. It is
+  /// not for sale, deploys for no AP, and nothing else comes out while it
+  /// is away (decisions 250, 257).
+  final bool leadsSection;
+
+  /// Whether each team has exactly one, placed at its starting point when
+  /// the battle starts, whose destruction puts the team out
+  /// (`one_per_team`: the HQ, HQ-01, HQ-18).
+  final bool onePerTeam;
+
+  /// Who may buy it, when the file says so (`purchasable_by`).
+  final String? purchasableBy;
+
+  /// Whether it counts in the section size cap; true unless the file says
+  /// otherwise (decision 127).
+  final bool countsInSectionCap;
+
+  /// Whether it can be stored; true unless the file says otherwise.
+  final bool storable;
+
+  /// Whether a transport can carry it; true unless the file says otherwise
+  /// (`role.transportable`).
+  final bool transportable;
+
+  /// Whether a heal or a repair may target it; true unless the file says
+  /// otherwise (decision 139: never the HQ).
+  final bool healable;
+
+  /// Whether it can be bought: neither a section's leader nor a team's one
+  /// unit is (decision 210, HQ-01).
+  bool get forSale => !leadsSection && !onePerTeam;
+}
+
+/// {@template heal_role}
+/// The heal of a unit type (`role.heal`, `heal_ap`, `heal_range_m`,
+/// UNIT-35, HQ-50, decision 91): instant, it restores [hp] for [ap] to a
+/// friendly unit within [rangeM].
+/// {@endtemplate}
+final class HealRole {
+  /// {@macro heal_role}
+  const new({
+    required this.hp,
+    required this.ap,
+    required this.rangeM,
+    this.earnsMoney = false,
+  });
+
+  /// HP one heal restores.
+  final double hp;
+
+  /// AP one heal costs.
+  final double ap;
+
+  /// How far from the healer the healed unit may stand, in metres.
+  final double rangeM;
+
+  /// Whether healing earns money for the section.
+  final bool earnsMoney;
+
+  /// This heal restoring [hp] instead (UNIT-23).
+  HealRole withHp(double hp) =>
+      HealRole(hp: hp, ap: ap, rangeM: rangeM, earnsMoney: earnsMoney);
 }
 
 /// {@template unit_stats}
@@ -293,11 +413,8 @@ final class UnitRole {
     this.reportsToRadio = false,
     this.observe,
     this.heal,
-    this.healAp,
-    this.earnsMoneyWhenHealing = false,
     this.relayRange,
     this.sharesWith,
-    this.transportable = true,
     this.maxTotalWeight,
     this.maxUnitWeight,
   });
@@ -317,24 +434,14 @@ final class UnitRole {
   /// The scout's observe action (decision 119).
   final ObserveRole? observe;
 
-  /// HP restored by one heal.
-  final double? heal;
-
-  /// AP one heal costs (decision 91).
-  final double? healAp;
-
-  /// Whether healing earns money for the section.
-  final bool earnsMoneyWhenHealing;
+  /// Its heal; null when it does not heal.
+  final HealRole? heal;
 
   /// The radio's relay range, in metres.
   final double? relayRange;
 
   /// Who the radio shares information with.
   final String? sharesWith;
-
-  /// Whether a transport can carry the unit; true unless the file says
-  /// otherwise.
-  final bool transportable;
 
   /// Total weight a transport carries (decision 91).
   final double? maxTotalWeight;
@@ -354,12 +461,9 @@ final class UnitRole {
     repair: repair,
     reportsToRadio: reportsToRadio,
     observe: observe,
-    heal: heal,
-    healAp: healAp,
-    earnsMoneyWhenHealing: earnsMoneyWhenHealing,
+    heal: heal == null ? this.heal : this.heal?.withHp(heal),
     relayRange: relayRange,
     sharesWith: sharesWith,
-    transportable: transportable,
     maxTotalWeight: maxTotalWeight,
     maxUnitWeight: maxUnitWeight,
   );
@@ -649,15 +753,56 @@ UnitType _readUnitType(String id, DataReader unit) {
       _readNames(unit, 'actions', UnitAction.values.asNameMap()),
     ),
     role: _readRole(unit.optionalMap('role')),
-    permadeath: unit.optionalBoolean('permadeath', absent: true),
-    purchasableBy: unit.optionalString('purchasable_by'),
-    owner: unit.optionalString('owner'),
-    countsInSectionCap: unit.optionalBoolean(
-      'counts_in_section_cap',
-      absent: true,
+    life: UnitLife(
+      permadeath: unit.optionalBoolean('permadeath', absent: true),
+      leadsSection: unit.optionalBoolean('leads_section', absent: false),
+      onePerTeam: unit.optionalBoolean('one_per_team', absent: false),
+      purchasableBy: unit.optionalString('purchasable_by'),
+      countsInSectionCap: unit.optionalBoolean(
+        'counts_in_section_cap',
+        absent: true,
+      ),
+      storable: unit.optionalBoolean('storable', absent: true),
+      transportable:
+          unit
+              .optionalMap('role')
+              ?.optionalBoolean('transportable', absent: true) ??
+          true,
+      healable: unit.optionalBoolean('healable', absent: true),
     ),
-    storable: unit.optionalBoolean('storable', absent: true),
+    owner: _readOne(unit, 'owner', _owners) ?? UnitOwnership.ownSection,
+    unitInPath:
+        _readOne(unit, 'unit_in_path', _inPath) ?? UnitInPath.stopsBefore,
+    fallCrushes: unit.optionalBoolean('fall_crushes', absent: false),
+    storagePlace: _readOne(unit, 'storage_place', _storagePlaces),
   );
+}
+
+const Map<String, UnitOwnership> _owners = {
+  'guild_commander': UnitOwnership.guildChief,
+  'team_manager': UnitOwnership.teamManager,
+};
+
+const Map<String, UnitInPath> _inPath = {
+  'stops_before': UnitInPath.stopsBefore,
+  'ends_order': UnitInPath.endsOrder,
+};
+
+const Map<String, StoragePlaceRule> _storagePlaces = {
+  'guild': StoragePlaceRule.guild,
+  'sections_without_guild': StoragePlaceRule.sectionsWithoutGuild,
+};
+
+/// Reads the name at [key] as one of [byName]; null when absent.
+T? _readOne<T>(DataReader reader, String key, Map<String, T> byName) {
+  final name = reader.optionalString(key);
+  if (name == null) return null;
+  return byName[name] ??
+      reader.fail(
+        key,
+        name,
+        'unknown, expected one of ${byName.keys.join(', ')}',
+      );
 }
 
 /// Reads the list at [key] as names of [byName]; absent reads as empty.
@@ -687,15 +832,20 @@ UnitRole _readRole(DataReader? role) {
             ap: observe.number('ap'),
             canMove: observe.boolean('can_move'),
           ),
-    heal: role.optionalNumber('heal'),
-    healAp: role.optionalNumber('heal_ap'),
-    earnsMoneyWhenHealing: role.optionalBoolean(
-      'earns_money_when_healing',
-      absent: false,
-    ),
+    heal: switch (role.optionalNumber('heal')) {
+      null => null,
+      final hp => HealRole(
+        hp: hp,
+        ap: role.number('heal_ap'),
+        rangeM: role.number('heal_range_m'),
+        earnsMoney: role.optionalBoolean(
+          'earns_money_when_healing',
+          absent: false,
+        ),
+      ),
+    },
     relayRange: role.optionalNumber('relay_range'),
     sharesWith: role.optionalString('shares_with'),
-    transportable: role.optionalBoolean('transportable', absent: true),
     maxTotalWeight: role.optionalNumber('max_total_weight'),
     maxUnitWeight: role.optionalNumber('max_unit_weight'),
   );

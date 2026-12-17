@@ -72,10 +72,12 @@ void main() {
       }
     });
 
-    test('HQ-22 the HQ has the battle HP and armor type hq', () {
-      final hq = Health.full(data.battle.hq.hp);
+    test('HQ-22 the HQ has the HP and armor type hq of its type', () {
+      final type = data.units.unitTypes['hq']!;
+      final hq = Health.full(type.stats.hp);
 
-      expect(hq.current, data.battle.hq.hp);
+      expect(hq.current, type.stats.hp);
+      expect(type.armorType, 'hq');
       expect(data.combat.armorTypes, contains('hq'));
       expect(data.combat.multipliers['rifle'], contains('hq'));
     });
@@ -84,14 +86,15 @@ void main() {
         'are gone', () {
       final rifle = data.combat.weaponTypes['rifle']!;
       final perHit = planDamage.hit(rifle, const DamageTarget(armorType: 'hq'));
-      var hq = Health.full(data.battle.hq.hp);
+      final hp = data.units.unitTypes['hq']!.stats.hp;
+      var hq = Health.full(hp);
       var hits = 0;
       while (!hq.isZero) {
         hq = hq.damaged(perHit);
         hits++;
       }
 
-      expect(hits, (data.battle.hq.hp / perHit).ceil());
+      expect(hits, (hp / perHit).ceil());
       expect(hq.current, 0);
     });
   });

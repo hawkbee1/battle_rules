@@ -210,7 +210,7 @@ final class MoneyRules {
       HqDestroyedEarning(:final own) => own ? 0 : rates.hqDestruction,
       ConstructionEarning() => rates.construction,
       HealEarning(:final healer) =>
-        healer.role.earnsMoneyWhenHealing ? rates.heal : 0,
+        (healer.role.heal?.earnsMoney ?? false) ? rates.heal : 0,
     };
   }
 
@@ -237,13 +237,13 @@ final class MoneyRules {
     bool guildHasCamp = false,
   }) {
     final price = economy.priceOf(type.id);
-    final camp = type.purchasableBy == guildChiefBuyer;
+    final camp = type.life.purchasableBy == guildChiefBuyer;
     final refusal = switch (type) {
-      _ when type.category == 'commander' => PurchaseRefusal.notForSale,
+      _ when !type.life.forSale => PurchaseRefusal.notForSale,
       _ when camp && !guildChief => PurchaseRefusal.notGuildChief,
       _ when camp && guildHasCamp => PurchaseRefusal.campExists,
       _ when !commanderOnField => PurchaseRefusal.commanderNotDeployed,
-      _ when type.countsInSectionCap && !hasRoom => PurchaseRefusal.noRoom,
+      _ when type.life.countsInSectionCap && !hasRoom => PurchaseRefusal.noRoom,
       _ when locked => PurchaseRefusal.sectionLocked,
       _ when arrivalBlocked => PurchaseRefusal.arrivalBlocked,
       _ when price > money => PurchaseRefusal.notEnoughMoney,

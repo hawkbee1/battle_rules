@@ -148,7 +148,7 @@ void main() {
       expect(evolved.stats.hp, radio.stats.hp);
       expect(evolved.stats.moveSpeed, radio.stats.moveSpeed);
       expect(evolved.role.relayRange, 1.25 * 120);
-      expect(evolved.role.transportable, isFalse);
+      expect(evolved.life.transportable, isFalse);
       expect(evolved.role.heal, isNull);
     });
 
@@ -261,9 +261,12 @@ void main() {
 
       expect(
         heal(evolved('medic', EvolvableStat.heal, 5)).health.current,
-        closeTo(1 + 1.5 * type('medic').role.heal!, 1e-9),
+        closeTo(1 + 1.5 * type('medic').role.heal!.hp, 1e-9),
       );
-      expect(heal(type('medic')).health.current, 1 + type('medic').role.heal!);
+      expect(
+        heal(type('medic')).health.current,
+        1 + type('medic').role.heal!.hp,
+      );
     });
 
     test('UNIT-36 COMBAT-52 a radio relay range grows through its tree', () {

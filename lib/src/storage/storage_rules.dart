@@ -171,7 +171,9 @@ final class StorageRules {
     if (location is! OnField) {
       return const StoreRefused(StoreRefusal.notOnField);
     }
-    if (!type.storable) return const StoreRefused(StoreRefusal.neverStored);
+    if (!type.life.storable) {
+      return const StoreRefused(StoreRefusal.neverStored);
+    }
     if (carriesUnits) return const StoreRefused(StoreRefusal.carriesUnits);
     if (distanceM <= _storage.storeRadiusM) return const StoredAtOnce();
     if (location.recallDoneAt != null) {
@@ -210,7 +212,9 @@ final class StorageRules {
     required bool byCommanderDeath,
   }) {
     if (byCommanderDeath) return null;
-    final onField = units.any((unit) => unit.$1.storable && unit.$2.onField);
+    final onField = units.any(
+      (unit) => unit.$1.life.storable && unit.$2.onField,
+    );
     return onField ? null : at + _seconds(battle.sectionRedeployLockS);
   }
 
@@ -279,7 +283,7 @@ final class StorageRules {
     required ApPool pool,
     required double morale,
     required Duration at,
-  }) => location.onField && type.storable
+  }) => location.onField && type.life.storable
       ? _storedWithLosses(pool: pool, morale: morale, at: at)
       : (location: location, pool: pool, morale: morale);
 
@@ -297,7 +301,7 @@ final class StorageRules {
     required UnitXp xp,
     required Duration at,
   }) {
-    if (commander.permadeath) {
+    if (commander.life.permadeath) {
       throw ArgumentError.value(commander.id, 'commander', 'never resurrects');
     }
     final lost = xp.unspent * battle.commanderDeath.xpLossShare;

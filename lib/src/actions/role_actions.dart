@@ -8,18 +8,18 @@ import 'package:battle_rules/src/data/terrain_data.dart';
 import 'package:battle_rules/src/data/units_data.dart';
 
 /// {@template action_target}
-/// Who a heal or a repair is for: whether it is friendly and whether it is
-/// the HQ.
+/// Who a heal or a repair is for: whether it is friendly and whether its
+/// type may be healed or repaired (`UnitLife.healable`, decision 139).
 /// {@endtemplate}
 final class ActionTarget {
   /// {@macro action_target}
-  const new({required this.friendly, this.isHq = false});
+  const new({required this.friendly, this.healable = true});
 
   /// Whether it is on the acting unit's side.
   final bool friendly;
 
-  /// Whether it is an HQ.
-  final bool isHq;
+  /// Whether a heal or a repair may target it: never the HQ (decision 139).
+  final bool healable;
 }
 
 /// {@template timed_action}
@@ -170,9 +170,10 @@ final class RoleActionRules {
   }
 
   /// [unit] heals [target], whose health is [health], ordered at battle
-  /// time [now]: at once, its role's `heal_ap` restores its `heal` HP
-  /// (UNIT-35, decision 91). Friendly units only, never the HQ
-  /// (decision 139).
+  /// time [now]: at once, its heal's `heal_ap` restores its `heal` HP
+  /// (UNIT-35, HQ-50, decision 91), from its own AP: the HQ's too.
+  /// Friendly units only, never the HQ (decision 139). The caller checks
+  /// the heal's reach (`HealRole.rangeM`).
   ActionResult heal({
     required UnitType unit,
     required ActionTarget target,
@@ -185,14 +186,15 @@ final class RoleActionRules {
     }
     final refusal = _targetRefusal(target);
     if (refusal != null) return ActionRefused(refusal);
-    final paid = pool.pay(unit.role.healAp!, now);
+    final heal = unit.role.heal!;
+    final paid = pool.pay(heal.ap, now);
     if (paid == null) return const ActionRefused(ActionRefusal.notEnoughAp);
-    return Healed(at: now, pool: paid, health: health.healed(unit.role.heal!));
+    return Healed(at: now, pool: paid, health: health.healed(heal.hp));
   }
 
   ActionRefusal? _targetRefusal(ActionTarget target) {
     if (!target.friendly) return ActionRefusal.targetNotFriendly;
-    if (target.isHq) return ActionRefusal.targetIsHq;
+    if (!target.healable) return ActionRefusal.targetIsHq;
     return null;
   }
 }

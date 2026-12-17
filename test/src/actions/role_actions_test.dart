@@ -165,7 +165,7 @@ void main() {
         ActionRefusal.targetNotFriendly,
       );
       expect(
-        refusal(repair(const ActionTarget(friendly: true, isHq: true))),
+        refusal(repair(const ActionTarget(friendly: true, healable: false))),
         ActionRefusal.targetIsHq,
       );
     });
@@ -214,7 +214,10 @@ void main() {
       );
       expect(
         refusal(
-          heal(health, target: const ActionTarget(friendly: true, isHq: true)),
+          heal(
+            health,
+            target: const ActionTarget(friendly: true, healable: false),
+          ),
         ),
         ActionRefusal.targetIsHq,
       );

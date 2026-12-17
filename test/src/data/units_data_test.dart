@@ -20,6 +20,7 @@ void main() {
         'medic',
         'radio',
         'camp',
+        'hq',
         'jeep',
         'tank',
         'helicopter',
@@ -60,14 +61,21 @@ void main() {
       expect(jeep.canFly, isFalse);
       expect(jeep.canSail, isFalse);
       expect(jeep.flight, isNull);
-      expect(jeep.permadeath, isTrue);
-      expect(jeep.purchasableBy, isNull);
-      expect(jeep.owner, isNull);
-      expect(jeep.countsInSectionCap, isTrue);
-      expect(jeep.storable, isTrue);
+      expect(jeep.life.permadeath, isTrue);
+      expect(jeep.life.purchasableBy, isNull);
+      expect(jeep.life.leadsSection, isFalse);
+      expect(jeep.life.onePerTeam, isFalse);
+      expect(jeep.life.forSale, isTrue);
+      expect(jeep.owner, UnitOwnership.ownSection);
+      expect(jeep.unitInPath, UnitInPath.stopsBefore);
+      expect(jeep.fallCrushes, isFalse);
+      expect(jeep.storagePlace, isNull);
+      expect(jeep.life.countsInSectionCap, isTrue);
+      expect(jeep.life.storable, isTrue);
+      expect(jeep.life.healable, isTrue);
       expect(jeep.role.build, isEmpty);
       expect(jeep.role.repair, isFalse);
-      expect(jeep.role.transportable, isTrue);
+      expect(jeep.life.transportable, isTrue);
     });
 
     test('reads a flying unit and its flight times', () {
@@ -94,10 +102,10 @@ void main() {
       expect(radio.weapons.defaultWeapon, isNull);
       expect(radio.weapons.allowed, isEmpty);
       expect(radio.actions, isEmpty);
-      expect(radio.purchasableBy, 'commander');
+      expect(radio.life.purchasableBy, 'commander');
       expect(radio.role.relayRange, 120);
       expect(radio.role.sharesWith, 'all_sections_of_team');
-      expect(radio.role.transportable, isFalse);
+      expect(radio.life.transportable, isFalse);
     });
 
     test('UNIT-38 reads the actions and role values of each unit type', () {
@@ -114,21 +122,72 @@ void main() {
       expect(observe.durationS, 600);
       expect(observe.ap, 8);
       expect(observe.canMove, isFalse);
-      expect(medic.heal, 15);
-      expect(medic.healAp, 6);
-      expect(medic.earnsMoneyWhenHealing, isTrue);
+      expect(medic.heal?.hp, 15);
+      expect(medic.heal?.ap, 6);
+      expect(medic.heal?.rangeM, 15);
+      expect(medic.heal?.earnsMoney, isTrue);
       expect(types['commander']!.role.auraRadius, 25);
-      expect(types['commander']!.permadeath, isFalse);
+      expect(types['commander']!.life.permadeath, isFalse);
+      expect(types['commander']!.life.leadsSection, isTrue);
+      expect(types['commander']!.life.forSale, isFalse);
     });
 
     test('reads the section and storage flags of the guild camp', () {
       final camp = units.unitTypes['camp']!;
 
-      expect(camp.owner, 'guild_commander');
-      expect(camp.countsInSectionCap, isFalse);
-      expect(camp.storable, isFalse);
+      expect(camp.owner, UnitOwnership.guildChief);
+      expect(camp.storagePlace, StoragePlaceRule.guild);
+      expect(camp.life.countsInSectionCap, isFalse);
+      expect(camp.life.storable, isFalse);
       expect(camp.actions, isEmpty);
       expect(camp.role.heal, isNull);
+    });
+
+    test('decision 265 reads the HQ as a unit type and its components', () {
+      final hq = units.unitTypes['hq']!;
+
+      expect(hq.owner, UnitOwnership.teamManager);
+      expect(hq.life.onePerTeam, isTrue);
+      expect(hq.life.forSale, isFalse);
+      expect(hq.life.storable, isFalse);
+      expect(hq.life.healable, isFalse);
+      expect(hq.life.transportable, isFalse);
+      expect(hq.storagePlace, StoragePlaceRule.sectionsWithoutGuild);
+      expect(hq.movementClass, 'push');
+      expect(hq.unitInPath, UnitInPath.endsOrder);
+      expect(hq.fallCrushes, isTrue);
+      expect(hq.weapons.defaultWeapon, isNull);
+      expect(hq.stats.hp, 800);
+      expect(hq.stats.visionRange, 25);
+      expect(
+        [hq.hitBox.width, hq.hitBox.length, hq.hitBox.height],
+        [15, 18, 6],
+      );
+      expect(
+        [hq.role.heal?.hp, hq.role.heal?.ap, hq.role.heal?.rangeM],
+        [16, 7, 12],
+      );
+    });
+
+    test('refuses an unknown owner, path rule or storage place', () {
+      for (final (from, to) in [
+        ('owner: team_manager', 'owner: nobody'),
+        ('unit_in_path: ends_order', 'unit_in_path: flies_over'),
+        ('storage_place: sections_without_guild', 'storage_place: anywhere'),
+      ]) {
+        final text = readFixture('units.yaml').replaceFirst(from, to);
+        expect(
+          () => UnitsData.parse(text),
+          throwsA(
+            isA<GameDataException>().having(
+              (error) => error.toString(),
+              'message',
+              contains('unknown, expected one of'),
+            ),
+          ),
+          reason: from,
+        );
+      }
     });
 
     test('UNIT-17 reads the commander levels and the section size rule', () {

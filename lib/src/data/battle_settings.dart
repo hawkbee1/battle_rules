@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:battle_rules/src/data/data_reader.dart';
 import 'package:battle_rules/src/data/game_data_exception.dart';
-import 'package:battle_rules/src/data/hit_box.dart';
 
 /// The name of the battle settings file in messages.
 const battleFile = 'battle.yaml';
@@ -21,7 +20,6 @@ final class BattleSettings {
     required this.teamCount,
     required this.guildsOffered,
     required this.capture,
-    required this.hq,
     required this.victory,
     required this.storage,
     required this.purchase,
@@ -39,7 +37,6 @@ final class BattleSettings {
     final ap = reader.map('ap');
     final start = reader.map('battle_start');
     final capture = reader.map('capture');
-    final hq = reader.map('hq');
     final victory = reader.map('victory');
     final storage = reader.map('storage');
     final purchase = reader.map('purchase');
@@ -75,17 +72,6 @@ final class BattleSettings {
         potAp: capture.number('pot_ap'),
         contributionAp: capture.number('contribution_ap'),
         radiusM: capture.number('radius_m'),
-      ),
-      hq: HqSettings(
-        hp: hq.number('hp'),
-        apMax: hq.number('ap_max'),
-        apPerM: hq.number('ap_per_m'),
-        speedMPerH: hq.number('speed_m_per_h'),
-        heal: hq.number('heal'),
-        healAp: hq.number('heal_ap'),
-        healRangeM: hq.number('heal_range_m'),
-        sightM: hq.number('sight_m'),
-        hitBox: readHitBox(hq),
       ),
       victory: VictorySettings(
         relicsToHold: victory.integer('relics_to_hold'),
@@ -132,9 +118,6 @@ final class BattleSettings {
 
   /// Relic capture (decisions 97, 170).
   final CaptureSettings capture;
-
-  /// The HQ (decisions 109, 177).
-  final HqSettings hq;
 
   /// Victory (decisions 45, 46c).
   final VictorySettings victory;
@@ -192,21 +175,6 @@ final class BattleSettings {
       'pot_ap': capture.potAp,
       'contribution_ap': capture.contributionAp,
       'radius_m': capture.radiusM,
-    },
-    'hq': {
-      'hp': hq.hp,
-      'ap_max': hq.apMax,
-      'ap_per_m': hq.apPerM,
-      'speed_m_per_h': hq.speedMPerH,
-      'heal': hq.heal,
-      'heal_ap': hq.healAp,
-      'heal_range_m': hq.healRangeM,
-      'sight_m': hq.sightM,
-      'hit_box_m': {
-        'width': hq.hitBox.width,
-        'length': hq.hitBox.length,
-        'height': hq.hitBox.height,
-      },
     },
     'victory': {
       'relics_to_hold': victory.relicsToHold,
@@ -345,51 +313,6 @@ final class CaptureSettings {
 
   /// Radius to capture and to block, in metres.
   final double radiusM;
-}
-
-/// {@template hq_settings}
-/// The HQ (`hq`, decisions 109, 114, 177, 183).
-/// {@endtemplate}
-final class HqSettings {
-  /// {@macro hq_settings}
-  const new({
-    required this.hp,
-    required this.apMax,
-    required this.apPerM,
-    required this.speedMPerH,
-    required this.heal,
-    required this.healAp,
-    required this.healRangeM,
-    required this.sightM,
-    required this.hitBox,
-  });
-
-  /// Hit points.
-  final double hp;
-
-  /// AP maximum.
-  final double apMax;
-
-  /// AP per metre on flat grass, times the `push` profile.
-  final double apPerM;
-
-  /// Speed, in metres per hour.
-  final double speedMPerH;
-
-  /// HP its heal restores (HQ-50).
-  final double heal;
-
-  /// AP its heal costs, from its own pool.
-  final double healAp;
-
-  /// How far from the HQ a unit can be healed, in metres.
-  final double healRangeM;
-
-  /// How far the HQ sees around it, in metres (HQ-52).
-  final double sightM;
-
-  /// Hit volume for first-person shots.
-  final HitBox hitBox;
 }
 
 /// {@template victory_settings}

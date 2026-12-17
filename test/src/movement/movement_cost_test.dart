@@ -318,7 +318,7 @@ void main() {
       final uphill = slope.maxDegrees / 2;
       for (final mover in [
         Mover.relic(data.combat.push),
-        Mover.hq(data.battle.hq),
+        Mover.unit(data.units.unitTypes['hq']!),
       ]) {
         double expected(String type) =>
             mover.apPerM * terrain.terrainTypes[type]!.apMultiplier['push']!;
@@ -341,8 +341,9 @@ void main() {
 
     test('the HQ and a pushed relic move at their speed per hour', () {
       expect(
-        Mover.hq(data.battle.hq).speedMps * Duration.secondsPerHour,
-        closeTo(data.battle.hq.speedMPerH, 1e-9),
+        Mover.unit(data.units.unitTypes['hq']!).speedMps *
+            Duration.secondsPerHour,
+        closeTo(5, 1e-9),
       );
       expect(
         Mover.relic(data.combat.push).speedMps * Duration.secondsPerHour,
