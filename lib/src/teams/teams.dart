@@ -270,8 +270,8 @@ final class DelegationRefused extends Delegation {
 
 /// {@template hq_manager}
 /// The player who manages a team's HQ: he posts team orders and map
-/// markers and moves the HQ (HQ-05, HQ-09). The role changes when he
-/// delegates it or when a higher-ranking player logs in
+/// markers, moves the HQ and has it heal (HQ-05, HQ-09, HQ-50). The role
+/// changes when he delegates it or when a higher-ranking player logs in
 /// ([TeamRules.afterLogIn]); nobody takes it over while he is offline
 /// (HQ-07, HQ-08).
 /// {@endtemplate}

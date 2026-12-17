@@ -33,6 +33,7 @@ void validateGameData({
   _checkSlopeRows(terrain);
   _checkApMax(units, battle.ap.max);
   _checkRecoveryDelay(battle.ap);
+  _checkHqHeal(battle.hq);
   _checkProjectileSpeeds(combat);
   _checkCraterWeapons(combat);
   _checkSpeedCaps(units);
@@ -61,6 +62,7 @@ void validateSettings({
 }) {
   _checkApMax(units, battle.ap.max);
   _checkRecoveryDelay(battle.ap);
+  _checkHqHeal(battle.hq);
   _checkUpFrontAp(units, combat, terrain, battle);
   _checkTeams(battle);
   _checkBattleStart(battle.battleStart);
@@ -220,6 +222,25 @@ void _checkApMax(UnitsData units, double max) {
         'differs from $battleFile ap.max $max',
       );
     }
+  }
+}
+
+/// HQ-50: the HQ's heal restores HP, reaches some distance and costs AP its
+/// own pool can hold, else every heal would be refused.
+void _checkHqHeal(HqSettings hq) {
+  if (hq.heal <= 0) {
+    _fail(battleFile, 'hq.heal', hq.heal, 'must be above 0');
+  }
+  if (hq.healRangeM <= 0) {
+    _fail(battleFile, 'hq.heal_range_m', hq.healRangeM, 'must be above 0');
+  }
+  if (hq.healAp <= 0 || hq.healAp > hq.apMax) {
+    _fail(
+      battleFile,
+      'hq.heal_ap',
+      hq.healAp,
+      'must be above 0 and at most hq.ap_max ${hq.apMax}',
+    );
   }
 }
 

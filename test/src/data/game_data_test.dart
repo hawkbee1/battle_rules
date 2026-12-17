@@ -461,6 +461,35 @@ void main() {
         expect(data.economy.priceOf(testUnitId), 0);
       });
 
+      group('HQ-50 checks the heal of the HQ', () {
+        test('an HQ heal restores HP', () {
+          expect(
+            () => parseFixtures(battle: {'  heal: 15\n': '  heal: 0\n'}),
+            throwsDataError('battle.yaml', 'hq.heal', 0.0, 'above 0'),
+          );
+        });
+
+        test('an HQ heal reaches some distance', () {
+          expect(
+            () => parseFixtures(
+              battle: {'  heal_range_m: 12\n': '  heal_range_m: 0\n'},
+            ),
+            throwsDataError('battle.yaml', 'hq.heal_range_m', 0.0, 'above 0'),
+          );
+        });
+
+        test('an HQ heal costs AP, and no more than its pool holds', () {
+          expect(
+            () => parseFixtures(battle: {'  heal_ap: 6\n': '  heal_ap: 0\n'}),
+            throwsDataError('battle.yaml', 'hq.heal_ap', 0.0, 'above 0'),
+          );
+          expect(
+            () => parseFixtures(battle: {'  heal_ap: 6\n': '  heal_ap: 21\n'}),
+            throwsDataError('battle.yaml', 'hq.heal_ap', 21.0, 'at most'),
+          );
+        });
+      });
+
       test('COMBAT-01 checks every unit against battle.yaml ap.max', () {
         expect(
           () => parseFixtures(battle: {'ap:\n  max: 20': 'ap:\n  max: 25'}),
