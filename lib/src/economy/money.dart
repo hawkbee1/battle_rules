@@ -210,7 +210,7 @@ final class MoneyRules {
       HqDestroyedEarning(:final own) => own ? 0 : rates.hqDestruction,
       ConstructionEarning() => rates.construction,
       HealEarning(:final healer) =>
-        (healer.role.heal?.earnsMoney ?? false) ? rates.heal : 0,
+        (healer.heal?.earnsMoney ?? false) ? rates.heal : 0,
     };
   }
 

@@ -34,7 +34,7 @@ void main() {
 
       expect(jeep.id, 'jeep');
       expect(jeep.category, 'vehicle');
-      expect(jeep.movementClass, 'wheeled');
+      expect(jeep.movement.movementClass, 'wheeled');
       expect(jeep.armorType, 'light_vehicle');
       expect(
         [jeep.hitBox.width, jeep.hitBox.length, jeep.hitBox.height],
@@ -67,8 +67,8 @@ void main() {
       expect(jeep.life.onePerTeam, isFalse);
       expect(jeep.life.forSale, isTrue);
       expect(jeep.owner, UnitOwnership.ownSection);
-      expect(jeep.unitInPath, UnitInPath.stopsBefore);
-      expect(jeep.fallCrushes, isFalse);
+      expect(jeep.movement.unitInPath, UnitInPath.stopsBefore);
+      expect(jeep.movement.fallCrushes, isFalse);
       expect(jeep.storagePlace, isNull);
       expect(jeep.life.countsInSectionCap, isTrue);
       expect(jeep.life.storable, isTrue);
@@ -91,7 +91,7 @@ void main() {
       final boat = units.unitTypes['boat']!;
 
       expect(boat.canSail, isTrue);
-      expect(boat.movementClass, isNull);
+      expect(boat.movement.movementClass, isNull);
       expect(boat.role.maxTotalWeight, 4);
       expect(boat.role.maxUnitWeight, 2);
     });
@@ -112,7 +112,7 @@ void main() {
       final types = units.unitTypes;
       final engineer = types['engineer']!;
       final observe = types['scout']!.role.observe!;
-      final medic = types['medic']!.role;
+      final medic = types['medic']!;
 
       expect(engineer.actions, {UnitAction.build, UnitAction.repair});
       expect(engineer.role.build, ['wall', 'bridge']);
@@ -140,7 +140,7 @@ void main() {
       expect(camp.life.countsInSectionCap, isFalse);
       expect(camp.life.storable, isFalse);
       expect(camp.actions, isEmpty);
-      expect(camp.role.heal, isNull);
+      expect(camp.heal, isNull);
     });
 
     test('decision 265 reads the HQ as a unit type and its components', () {
@@ -153,9 +153,9 @@ void main() {
       expect(hq.life.healable, isFalse);
       expect(hq.life.transportable, isFalse);
       expect(hq.storagePlace, StoragePlaceRule.sectionsWithoutGuild);
-      expect(hq.movementClass, 'push');
-      expect(hq.unitInPath, UnitInPath.endsOrder);
-      expect(hq.fallCrushes, isTrue);
+      expect(hq.movement.movementClass, 'push');
+      expect(hq.movement.unitInPath, UnitInPath.endsOrder);
+      expect(hq.movement.fallCrushes, isTrue);
       expect(hq.weapons.defaultWeapon, isNull);
       expect(hq.stats.hp, 800);
       expect(hq.stats.visionRange, 25);
@@ -163,10 +163,7 @@ void main() {
         [hq.hitBox.width, hq.hitBox.length, hq.hitBox.height],
         [15, 18, 6],
       );
-      expect(
-        [hq.role.heal?.hp, hq.role.heal?.ap, hq.role.heal?.rangeM],
-        [16, 7, 12],
-      );
+      expect([hq.heal?.hp, hq.heal?.ap, hq.heal?.rangeM], [16, 7, 12]);
     });
 
     test('refuses an unknown owner, path rule or storage place', () {

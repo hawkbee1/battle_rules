@@ -58,7 +58,10 @@ final class Mover {
       speedMps: unit.stats.moveSpeed,
       modes: flying
           ? [MovementProfile.flying.name]
-          : [?unit.movementClass, if (unit.canSail) MovementProfile.sail.name],
+          : [
+              ?unit.movement.movementClass,
+              if (unit.canSail) MovementProfile.sail.name,
+            ],
     );
   }
 

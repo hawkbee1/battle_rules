@@ -15,11 +15,15 @@ enum ActionRefusal {
   /// Heal and repair work on friendly units only (decision 139).
   targetNotFriendly,
 
-  /// Heal and repair never work on the HQ (decision 139).
-  targetIsHq,
+  /// Heal and repair never work on a type that is never healed nor
+  /// repaired (`healable: false`, decision 139): the HQ.
+  targetNotHealable,
 
   /// The unit is outside the capture radius (RELIC-05).
   outsideRadius,
+
+  /// The target is beyond the heal's reach (`heal_range_m`, UNIT-35, HQ-50).
+  tooFar,
 
   /// An enemy is inside the capture radius (RELIC-06).
   enemyInRadius,

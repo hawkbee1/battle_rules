@@ -56,7 +56,7 @@ UnitMoveResult moveUnit({
 }) {
   final length = path.fold<double>(0, (sum, sample) => sum + sample.lengthM);
   final blocked =
-      type.unitInPath == UnitInPath.endsOrder &&
+      type.movement.unitInPath == UnitInPath.endsOrder &&
       unitInPathAtM != null &&
       unitInPathAtM < length;
   final route = blocked ? pathUpTo(path, unitInPathAtM) : path;

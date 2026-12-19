@@ -125,7 +125,7 @@ final class UnitType {
     required this.id,
     required this.category,
     required this.basePower,
-    required this.movementClass,
+    required this.movement,
     required this.capabilities,
     required this.flight,
     required this.armorType,
@@ -135,9 +135,8 @@ final class UnitType {
     required this.actions,
     required this.role,
     required this.life,
+    this.heal,
     this.owner = UnitOwnership.ownSection,
-    this.unitInPath = UnitInPath.stopsBefore,
-    this.fallCrushes = false,
     this.storagePlace,
   });
 
@@ -150,10 +149,8 @@ final class UnitType {
   /// What the unit adds to the power of its section (`base_power`, SOC-05).
   final double basePower;
 
-  /// Its ground movement class (`foot`, `wheeled`, `tracked`), or the
-  /// `push` profile for a unit that moves like a pushed relic (the HQ,
-  /// decision 177); null for a unit that moves only on water (a boat).
-  final String? movementClass;
+  /// How it moves (stack decision 7).
+  final UnitMovement movement;
 
   /// Its capabilities (`flying`, `sail`).
   final Set<Capability> capabilities;
@@ -184,15 +181,12 @@ final class UnitType {
   /// How it comes into a battle, leaves it and is cared for.
   final UnitLife life;
 
+  /// Its heal; null when it does not heal. Like [stats], a unit's
+  /// effective values in a type that `Evolution.evolve` made.
+  final HealRole? heal;
+
   /// Who it belongs to (`owner`).
   final UnitOwnership owner;
-
-  /// What a unit standing in its path does to its move (`unit_in_path`).
-  final UnitInPath unitInPath;
-
-  /// Whether it crushes the units where it lands after a fall over an
-  /// island's edge, as a relic does (`fall_crushes`, HQ-48).
-  final bool fallCrushes;
 
   /// Whose storage place it is, when it is one (`storage_place`).
   final StoragePlaceRule? storagePlace;
@@ -203,28 +197,55 @@ final class UnitType {
   /// Whether it has the `sail` capability.
   bool get canSail => capabilities.contains(Capability.sail);
 
-  /// This type with other [stats] and [role] values: a unit's effective
-  /// ones (UNIT-22).
-  UnitType withValues({required UnitStats stats, required UnitRole role}) =>
-      UnitType(
-        id: id,
-        category: category,
-        basePower: basePower,
-        movementClass: movementClass,
-        capabilities: capabilities,
-        flight: flight,
-        armorType: armorType,
-        hitBox: hitBox,
-        stats: stats,
-        weapons: weapons,
-        actions: actions,
-        role: role,
-        life: life,
-        owner: owner,
-        unitInPath: unitInPath,
-        fallCrushes: fallCrushes,
-        storagePlace: storagePlace,
-      );
+  /// This type with other [stats], [role] and [heal] values: a unit's
+  /// effective ones (UNIT-22).
+  UnitType withValues({
+    required UnitStats stats,
+    required UnitRole role,
+    required HealRole? heal,
+  }) => UnitType(
+    id: id,
+    category: category,
+    basePower: basePower,
+    movement: movement,
+    capabilities: capabilities,
+    flight: flight,
+    armorType: armorType,
+    hitBox: hitBox,
+    stats: stats,
+    weapons: weapons,
+    actions: actions,
+    role: role,
+    life: life,
+    heal: heal,
+    owner: owner,
+    storagePlace: storagePlace,
+  );
+}
+
+/// {@template unit_movement}
+/// How a unit type moves: its profile and what it does to the units on its
+/// way (stack decision 7).
+/// {@endtemplate}
+final class UnitMovement {
+  /// {@macro unit_movement}
+  const new({
+    required this.movementClass,
+    this.unitInPath = UnitInPath.stopsBefore,
+    this.fallCrushes = false,
+  });
+
+  /// Its ground movement class (`foot`, `wheeled`, `tracked`), or the
+  /// `push` profile for a unit that moves like a pushed relic (the HQ,
+  /// decision 177); null for a unit that moves only on water (a boat).
+  final String? movementClass;
+
+  /// What a unit standing in its path does to its move (`unit_in_path`).
+  final UnitInPath unitInPath;
+
+  /// Whether it crushes the units where it lands after a fall over an
+  /// island's edge, as a relic does (`fall_crushes`, HQ-48).
+  final bool fallCrushes;
 }
 
 /// {@template unit_life}
@@ -412,7 +433,6 @@ final class UnitRole {
     this.repair = false,
     this.reportsToRadio = false,
     this.observe,
-    this.heal,
     this.relayRange,
     this.sharesWith,
     this.maxTotalWeight,
@@ -434,9 +454,6 @@ final class UnitRole {
   /// The scout's observe action (decision 119).
   final ObserveRole? observe;
 
-  /// Its heal; null when it does not heal.
-  final HealRole? heal;
-
   /// The radio's relay range, in metres.
   final double? relayRange;
 
@@ -452,7 +469,6 @@ final class UnitRole {
   /// These role values with new values for the evolvable ones (UNIT-23).
   UnitRole withEvolvable({
     required double? auraRadius,
-    required double? heal,
     required double? relayRange,
     required double? maxTotalWeight,
   }) => UnitRole(
@@ -461,7 +477,6 @@ final class UnitRole {
     repair: repair,
     reportsToRadio: reportsToRadio,
     observe: observe,
-    heal: heal == null ? this.heal : this.heal?.withHp(heal),
     relayRange: relayRange,
     sharesWith: sharesWith,
     maxTotalWeight: maxTotalWeight,
@@ -723,7 +738,12 @@ UnitType _readUnitType(String id, DataReader unit) {
     id: id,
     category: unit.string('category'),
     basePower: unit.number('base_power'),
-    movementClass: unit.optionalString('movement_class'),
+    movement: UnitMovement(
+      movementClass: unit.optionalString('movement_class'),
+      unitInPath:
+          _readOne(unit, 'unit_in_path', _inPath) ?? UnitInPath.stopsBefore,
+      fallCrushes: unit.optionalBoolean('fall_crushes', absent: false),
+    ),
     capabilities: Set.unmodifiable(
       _readNames(unit, 'capabilities', Capability.values.asNameMap()),
     ),
@@ -770,10 +790,8 @@ UnitType _readUnitType(String id, DataReader unit) {
           true,
       healable: unit.optionalBoolean('healable', absent: true),
     ),
+    heal: _readHeal(unit.optionalMap('role')),
     owner: _readOne(unit, 'owner', _owners) ?? UnitOwnership.ownSection,
-    unitInPath:
-        _readOne(unit, 'unit_in_path', _inPath) ?? UnitInPath.stopsBefore,
-    fallCrushes: unit.optionalBoolean('fall_crushes', absent: false),
     storagePlace: _readOne(unit, 'storage_place', _storagePlaces),
   );
 }
@@ -816,6 +834,18 @@ List<T> _readNames<T>(DataReader reader, String key, Map<String, T> byName) => [
         ),
 ];
 
+/// The heal of the `role` block: its `heal` HP, `heal_ap`, `heal_range_m`
+/// and `earns_money_when_healing`; null without `heal`.
+HealRole? _readHeal(DataReader? role) => switch (role?.optionalNumber('heal')) {
+  null => null,
+  final hp => HealRole(
+    hp: hp,
+    ap: role!.number('heal_ap'),
+    rangeM: role.number('heal_range_m'),
+    earnsMoney: role.optionalBoolean('earns_money_when_healing', absent: false),
+  ),
+};
+
 UnitRole _readRole(DataReader? role) {
   if (role == null) return const UnitRole();
   final observe = role.optionalMap('observe');
@@ -832,18 +862,6 @@ UnitRole _readRole(DataReader? role) {
             ap: observe.number('ap'),
             canMove: observe.boolean('can_move'),
           ),
-    heal: switch (role.optionalNumber('heal')) {
-      null => null,
-      final hp => HealRole(
-        hp: hp,
-        ap: role.number('heal_ap'),
-        rangeM: role.number('heal_range_m'),
-        earnsMoney: role.optionalBoolean(
-          'earns_money_when_healing',
-          absent: false,
-        ),
-      ),
-    },
     relayRange: role.optionalNumber('relay_range'),
     sharesWith: role.optionalString('shares_with'),
     maxTotalWeight: role.optionalNumber('max_total_weight'),

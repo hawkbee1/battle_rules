@@ -54,7 +54,7 @@ void main() {
       expect(testUnit.stats.apMax, 10000);
       expect(data.battle.ap.max, 30);
       expect(testUnit.actions, UnitAction.values.toSet());
-      expect(testUnit.movementClass, 'foot');
+      expect(testUnit.movement.movementClass, 'foot');
       expect(data.economy.priceOf(testUnitId), 0);
       expect(
         testUnit.stats.visionRange,
@@ -559,6 +559,21 @@ void main() {
               'ownSection',
               'team_manager',
             ),
+          );
+        });
+
+        test('decision 149 is never spared', () {
+          expect(
+            () => parseFixtures(
+              combat: {
+                'never_spared: [commander, camp, hq]':
+                    'never_spared: [commander, camp]',
+              },
+            ),
+            throwsDataError('combat.yaml', 'zero_hp.never_spared', [
+              'commander',
+              'camp',
+            ], 'must list hq'),
           );
         });
       });

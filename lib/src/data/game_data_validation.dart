@@ -34,7 +34,7 @@ void validateGameData({
   _checkApMax(units, battle.ap.max);
   _checkRecoveryDelay(battle.ap);
   _checkHeals(units);
-  _checkOnePerTeam(units);
+  _checkOnePerTeam(units, combat.zeroHp);
   _checkProjectileSpeeds(combat);
   _checkCraterWeapons(combat);
   _checkSpeedCaps(units);
@@ -172,7 +172,7 @@ void _checkSizeFactors(CombatData combat) {
 void _checkMovementClasses(UnitsData units, TerrainData terrain) {
   final allowed = [...terrain.movementClasses, MovementProfile.push.name];
   for (final unit in units.unitTypes.values) {
-    final movementClass = unit.movementClass;
+    final movementClass = unit.movement.movementClass;
     if (movementClass != null && !allowed.contains(movementClass)) {
       _fail(
         unitsFile,
@@ -231,7 +231,7 @@ void _checkApMax(UnitsData units, double max) {
 /// the healer's pool can hold, else every heal would be refused.
 void _checkHeals(UnitsData units) {
   for (final unit in units.unitTypes.values) {
-    final heal = unit.role.heal;
+    final heal = unit.heal;
     if (heal == null) continue;
     final key = 'units.${unit.id}.role';
     if (heal.hp <= 0) _fail(unitsFile, '$key.heal', heal.hp, 'must be above 0');
@@ -250,8 +250,9 @@ void _checkHeals(UnitsData units) {
 }
 
 /// HQ-01, HQ-17, decision 265: one unit type is each team's one unit (the
-/// HQ); it has no weapon and its team's manager orders it.
-void _checkOnePerTeam(UnitsData units) {
+/// HQ); it has no weapon, its team's manager orders it, and it is never
+/// spared (decision 149): a prisoner HQ would keep its team in the battle.
+void _checkOnePerTeam(UnitsData units, ZeroHpRules zeroHp) {
   final types = [
     for (final unit in units.unitTypes.values)
       if (unit.life.onePerTeam) unit,
@@ -279,6 +280,14 @@ void _checkOnePerTeam(UnitsData units) {
       'units.${hq.id}.owner',
       hq.owner.name,
       'a one-per-team unit is owned by its team (team_manager)',
+    );
+  }
+  if (!zeroHp.neverSpared.contains(hq.category)) {
+    _fail(
+      combatFile,
+      'zero_hp.never_spared',
+      zeroHp.neverSpared,
+      'must list ${hq.category}, the one-per-team unit (decision 149)',
     );
   }
 }
@@ -486,7 +495,7 @@ void _checkTrees(UnitsData units) {
         EvolvableStat.relayRange => type.role.relayRange,
         EvolvableStat.auraRadius => type.role.auraRadius,
         EvolvableStat.maxTotalWeight => type.role.maxTotalWeight,
-        EvolvableStat.heal => type.role.heal?.hp,
+        EvolvableStat.heal => type.heal?.hp,
         _ => null,
       };
       if (base == null) {
@@ -558,7 +567,7 @@ double _upFrontAp(
     UnitAction.push => combat.push.contributionAp,
     UnitAction.repair => combat.actions.repair.ap,
     UnitAction.heal =>
-      unit.role.heal?.ap ??
+      unit.heal?.ap ??
           _fail(unitsFile, '$key.heal_ap', null, 'missing: it lists heal'),
     UnitAction.observe =>
       unit.role.observe?.ap ??

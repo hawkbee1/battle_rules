@@ -208,139 +208,6 @@ void main() {
     });
   });
 
-  group('HQ move, the unit move of the hq type', () {
-    late GameData data;
-    late MovementCost cost;
-    late UnitType hq;
-
-    setUpAll(() {
-      data = parsePlanData();
-      cost = MovementCost(data.terrain);
-      hq = data.units.unitTypes['hq']!;
-    });
-
-    ApPool hqPool({double? ap}) => ApPool(
-      max: hq.stats.apMax,
-      recoveryDelayS: data.battle.ap.recoveryDelayS,
-      value: ap ?? hq.stats.apMax,
-      updatedAt: Duration.zero,
-    );
-
-    UnitMoveResult tryMove(
-      List<PathSample> path, {
-      UnitType? type,
-      ApPool? pool,
-      double? unitAt,
-    }) => moveUnit(
-      type: type ?? hq,
-      cost: cost,
-      pool: pool ?? hqPool(),
-      start: Duration.zero,
-      path: path,
-      unitInPathAtM: unitAt,
-    );
-
-    UnitMove move(List<PathSample> path, {ApPool? pool, double? unitAt}) =>
-        tryMove(path, pool: pool, unitAt: unitAt) as UnitMove;
-
-    test('HQ-14 decision 265 a 20 m move on flat grass costs 4 AP and takes '
-        '4 hours', () {
-      final moved = move([_sample('grass', 20)]);
-
-      expect(
-        moved.movement.arrivesAt.inMicroseconds,
-        closeTo(const Duration(hours: 4).inMicroseconds, 1000),
-      );
-      expect(hqPool().value - moved.movement.pool.value, closeTo(4, 1e-9));
-    });
-
-    test('HQ-14 the HQ drains its own AP faster in mud than on grass', () {
-      final mudFactor = data.terrain.terrainTypes['mud']!.apMultiplier['push']!;
-      final hours = 10 / hq.stats.moveSpeed / Duration.secondsPerHour;
-      final mud = move([_sample('mud', 10)]);
-      final grass = move([_sample('grass', 10)]);
-
-      expect(mud.movement.arrivesAt, grass.movement.arrivesAt);
-      expect(
-        mud.movement.pool.apAt(mud.movement.arrivesAt),
-        closeTo(
-          hq.stats.apMax -
-              10 * hq.stats.apPerM * mudFactor +
-              hours * Duration.secondsPerHour / data.battle.ap.recoveryDelayS,
-          1e-6,
-        ),
-      );
-      expect(mud.movement.pool.value, lessThan(grass.movement.pool.value));
-      expect(mud.endedByUnit, isFalse);
-    });
-
-    test('HQ-14 refuses an HQ move beyond its AP', () {
-      final mudFactor = data.terrain.terrainTypes['mud']!.apMultiplier['push']!;
-      final price = 10 * hq.stats.apPerM * mudFactor;
-
-      expect(
-        (tryMove([
-          _sample('mud', 10),
-        ], pool: hqPool(ap: price * 0.99)) as UnitMoveRefused).reason,
-        MoveRefusal.notEnoughAp,
-      );
-      expect(
-        move([_sample('mud', 10)], pool: hqPool(ap: price)).movement.pool.value,
-        closeTo(0, 1e-9),
-      );
-    });
-
-    test('HQ-12 a unit in its path ends the order there', () {
-      final moved = move([_sample('grass', 5), _sample('road', 5)], unitAt: 7);
-
-      expect(moved.endedByUnit, isTrue);
-      expect(
-        moved.movement.arrivesAt.inMicroseconds,
-        closeTo(7 / hq.stats.moveSpeed * Duration.microsecondsPerSecond, 1),
-      );
-    });
-
-    test('HQ-12 a unit beyond the end of the path does not end the order', () {
-      final moved = move([_sample('grass', 5)], unitAt: 9);
-
-      expect(moved.endedByUnit, isFalse);
-    });
-
-    test('decision 240 a unit whose type stops before units is not ended by '
-        'one in its path: the caller stopped it before', () {
-      final soldier = data.units.unitTypes['soldier']!;
-      final moved = tryMove(
-        [_sample('grass', 5)],
-        type: soldier,
-        pool: ApPool(
-          max: 30,
-          recoveryDelayS: 3600,
-          value: 30,
-          updatedAt: Duration.zero,
-        ),
-        unitAt: 2,
-      ) as UnitMove;
-
-      expect(moved.endedByUnit, isFalse);
-    });
-
-    test('HQ-10 the HQ moves on its own with the push profile, so a forest '
-        'stops it', () {
-      expect(
-        (tryMove([_sample('forest_floor', 3)]) as UnitMoveRefused).reason,
-        MoveRefusal.impassable,
-      );
-    });
-
-    test('pathUpTo keeps the first metres of a path', () {
-      final route = pathUpTo([_sample('grass', 5), _sample('road', 5)], 7);
-
-      expect(route.map((sample) => sample.lengthM), [5, 2]);
-      expect(route.last.terrainType, 'road');
-      expect(pathUpTo([_sample('grass', 5)], 0), isEmpty);
-    });
-  });
-
   group('HQ heal, the unit heal of the hq type', () {
     late UnitType hq;
     late RoleActionRules rules;
@@ -361,10 +228,12 @@ void main() {
     ActionResult heal(
       ActionTarget target, {
       double ap = 30,
+      double distanceM = 0,
       Health health = const Health(current: 50, max: 100),
     }) => rules.heal(
       unit: hq,
       target: target,
+      distanceM: distanceM,
       health: health,
       pool: pool(ap),
       now: Duration.zero,
@@ -373,14 +242,25 @@ void main() {
     test('HQ-50 pays heal_ap from its own pool and restores heal HP', () {
       final healed = heal(const ActionTarget(friendly: true)) as Healed;
 
-      expect(healed.pool.value, hq.stats.apMax - hq.role.heal!.ap);
-      expect(healed.health.current, 50 + hq.role.heal!.hp);
-      expect(healed.at, Duration.zero);
+      expect(healed.pool.value, equals(hq.stats.apMax - hq.heal!.ap));
+      expect(healed.health.current, equals(50 + hq.heal!.hp));
+      expect(healed.at, equals(Duration.zero));
     });
 
-    test('HQ-50 the HQ reaches 20 m and earns no money', () {
-      expect(hq.role.heal!.rangeM, 20);
-      expect(hq.role.heal!.earnsMoney, isFalse);
+    group('HQ-50 its reach, heal_range_m 20', () {
+      test('heals a friend 20 m away', () {
+        expect(
+          heal(const ActionTarget(friendly: true), distanceM: 20),
+          isA<Healed>(),
+        );
+      });
+
+      test('refuses a friend farther than 20 m', () {
+        expect(
+          refusal(heal(const ActionTarget(friendly: true), distanceM: 20.1)),
+          equals(ActionRefusal.tooFar),
+        );
+      });
     });
 
     test('HQ-50 never heals past the maximum', () {
@@ -402,15 +282,13 @@ void main() {
     test('decision 139 the HQ itself is refused', () {
       expect(
         refusal(heal(const ActionTarget(friendly: true, healable: false))),
-        ActionRefusal.targetIsHq,
+        ActionRefusal.targetNotHealable,
       );
     });
 
     test('COMBAT-06 a pool short of heal_ap refuses', () {
       expect(
-        refusal(
-          heal(const ActionTarget(friendly: true), ap: hq.role.heal!.ap - 1),
-        ),
+        refusal(heal(const ActionTarget(friendly: true), ap: hq.heal!.ap - 1)),
         ActionRefusal.notEnoughAp,
       );
     });

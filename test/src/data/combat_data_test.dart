@@ -107,7 +107,7 @@ void main() {
       expect(combat.zeroHp.defectionShare, 0.25);
       expect(combat.zeroHp.onlyWhenFinalBlowBy, 'commander');
       expect(combat.zeroHp.target, 'enemy');
-      expect(combat.zeroHp.neverSpared, ['commander', 'camp']);
+      expect(combat.zeroHp.neverSpared, ['commander', 'camp', 'hq']);
       expect(combat.prisoners.heldIn, 'captor_prisoner_storage');
       expect(combat.prisoners.canEscape, isFalse);
       expect(combat.prisoners.ransomFee, 0.1);

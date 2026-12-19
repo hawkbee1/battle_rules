@@ -172,21 +172,26 @@ final class RoleActionRules {
   /// [unit] heals [target], whose health is [health], ordered at battle
   /// time [now]: at once, its heal's `heal_ap` restores its `heal` HP
   /// (UNIT-35, HQ-50, decision 91), from its own AP: the HQ's too.
-  /// Friendly units only, never the HQ (decision 139). The caller checks
-  /// the heal's reach (`HealRole.rangeM`).
+  /// Friendly units only, never one that is never healed (decision 139),
+  /// and no farther than [distanceM] within the heal's reach
+  /// (`heal_range_m`, UNIT-35, HQ-50).
   ActionResult heal({
     required UnitType unit,
     required ActionTarget target,
+    required double distanceM,
     required Health health,
     required ApPool pool,
     required Duration now,
   }) {
-    if (!unit.actions.contains(UnitAction.heal)) {
+    final heal = unit.heal;
+    if (heal == null || !unit.actions.contains(UnitAction.heal)) {
       return const ActionRefused(ActionRefusal.notInActions);
+    }
+    if (distanceM > heal.rangeM) {
+      return const ActionRefused(ActionRefusal.tooFar);
     }
     final refusal = _targetRefusal(target);
     if (refusal != null) return ActionRefused(refusal);
-    final heal = unit.role.heal!;
     final paid = pool.pay(heal.ap, now);
     if (paid == null) return const ActionRefused(ActionRefusal.notEnoughAp);
     return Healed(at: now, pool: paid, health: health.healed(heal.hp));
@@ -194,7 +199,7 @@ final class RoleActionRules {
 
   ActionRefusal? _targetRefusal(ActionTarget target) {
     if (!target.friendly) return ActionRefusal.targetNotFriendly;
-    if (!target.healable) return ActionRefusal.targetIsHq;
+    if (!target.healable) return ActionRefusal.targetNotHealable;
     return null;
   }
 }

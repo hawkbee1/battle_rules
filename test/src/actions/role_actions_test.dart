@@ -166,7 +166,7 @@ void main() {
       );
       expect(
         refusal(repair(const ActionTarget(friendly: true, healable: false))),
-        ActionRefusal.targetIsHq,
+        ActionRefusal.targetNotHealable,
       );
     });
   });
@@ -182,9 +182,11 @@ void main() {
       Health health, {
       ActionTarget target = _friend,
       ApPool? pool,
+      double distanceM = 0,
     }) => rules.heal(
       unit: medic,
       target: target,
+      distanceM: distanceM,
       health: health,
       pool: pool ?? _pool(20),
       now: const Duration(minutes: 3),
@@ -219,7 +221,7 @@ void main() {
             target: const ActionTarget(friendly: true, healable: false),
           ),
         ),
-        ActionRefusal.targetIsHq,
+        ActionRefusal.targetNotHealable,
       );
     });
 
@@ -261,6 +263,7 @@ void main() {
         rules.heal(
           unit: commander,
           target: _friend,
+          distanceM: 0,
           health: const Health(current: 1, max: 2),
           pool: _pool(20),
           now: Duration.zero,

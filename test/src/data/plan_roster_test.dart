@@ -19,7 +19,7 @@ void main() {
       final mortar = units['mortar']!;
 
       expect(mortar.category, 'artillery');
-      expect(mortar.movementClass, 'foot');
+      expect(mortar.movement.movementClass, 'foot');
       expect(mortar.armorType, 'infantry');
       expect(mortar.weapons.defaultWeapon, 'mortar');
       expect(mortar.weapons.allowed, ['mortar']);
@@ -57,21 +57,26 @@ void main() {
       final scout = units['scout']!;
       final cost = MovementCost(data.terrain);
 
-      expect(scout.movementClass, 'wheeled');
+      expect(scout.movement.movementClass, 'wheeled');
       expect(scout.armorType, 'infantry');
       // A wheeled mover pays the wheeled multiplier of the ground: mud is 4
       // for a wheeled unit and 2 for a foot unit, on the scout's 0.2 AP/m.
       expect(
-        cost(scout.stats.apPerM, scout.movementClass!, 'mud', 0),
+        cost(scout.stats.apPerM, scout.movement.movementClass!, 'mud', 0),
         closeTo(0.2 * 4, 1e-9),
       );
       expect(
-        cost(scout.stats.apPerM, scout.movementClass!, 'forest_floor', 0),
+        cost(
+          scout.stats.apPerM,
+          scout.movement.movementClass!,
+          'forest_floor',
+          0,
+        ),
         closeTo(0.2 * 3, 1e-9),
       );
       // A mover that is wheeled meets the wheeled slope limit.
       expect(
-        cost(scout.stats.apPerM, scout.movementClass!, 'grass', 26),
+        cost(scout.stats.apPerM, scout.movement.movementClass!, 'grass', 26),
         isNull,
       );
     });

@@ -149,7 +149,7 @@ void main() {
       expect(evolved.stats.moveSpeed, radio.stats.moveSpeed);
       expect(evolved.role.relayRange, 1.25 * 120);
       expect(evolved.life.transportable, isFalse);
-      expect(evolved.role.heal, isNull);
+      expect(evolved.heal, isNull);
     });
 
     test('rejects a tree with a stat off the type tree', () {
@@ -249,6 +249,7 @@ void main() {
       Healed heal(UnitType medic) => rules.heal(
         unit: medic,
         target: const ActionTarget(friendly: true),
+        distanceM: 0,
         health: const Health(current: 1, max: 1000),
         pool: ApPool(
           max: 30,
@@ -261,12 +262,9 @@ void main() {
 
       expect(
         heal(evolved('medic', EvolvableStat.heal, 5)).health.current,
-        closeTo(1 + 1.5 * type('medic').role.heal!.hp, 1e-9),
+        closeTo(1 + 1.5 * type('medic').heal!.hp, 1e-9),
       );
-      expect(
-        heal(type('medic')).health.current,
-        1 + type('medic').role.heal!.hp,
-      );
+      expect(heal(type('medic')).health.current, 1 + type('medic').heal!.hp);
     });
 
     test('UNIT-36 COMBAT-52 a radio relay range grows through its tree', () {

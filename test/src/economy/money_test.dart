@@ -51,6 +51,10 @@ void main() {
       expect(money.earned(HealEarning(type('engineer'))), 0);
     });
 
+    test('HQ-50 the HQ earns no money when healing', () {
+      expect(money.earned(HealEarning(type('hq'))), equals(0));
+    });
+
     test('ECO-15 ECO-22 a construction earns every time, with no limit', () {
       final earnings = [
         for (var build = 0; build < 5; build++)

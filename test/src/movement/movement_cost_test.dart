@@ -285,7 +285,7 @@ void main() {
         final unit = data.units.unitTypes[id]!;
         final mover = Mover.unit(unit);
         for (final terrain in data.terrain.terrainTypes.values) {
-          final multiplier = terrain.apMultiplier[unit.movementClass];
+          final multiplier = terrain.apMultiplier[unit.movement.movementClass];
           final perMetre = planCost.ofSample(mover, _sample(terrain.id));
 
           expect(
@@ -301,7 +301,7 @@ void main() {
 
     test('decision 169 flat grass costs exactly ap_per_m for every unit', () {
       for (final unit in data.units.unitTypes.values) {
-        if (unit.movementClass == null) continue;
+        if (unit.movement.movementClass == null) continue;
 
         expect(
           planCost.ofSample(Mover.unit(unit), _sample('grass')),

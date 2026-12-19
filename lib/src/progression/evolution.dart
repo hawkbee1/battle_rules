@@ -200,7 +200,7 @@ final class Evolution {
         base * math.min(factor(tree.stepsOf(stat)), trees.statCapOfBase);
     double? raisedRole(EvolvableStat stat, double? base) =>
         base == null ? null : raised(stat, base);
-    final UnitType(:stats, :role) = type;
+    final UnitType(:stats, :role, :heal) = type;
     return type.withValues(
       stats: stats.withEvolvable(
         hp: raised(EvolvableStat.hp, stats.hp),
@@ -211,13 +211,13 @@ final class Evolution {
       ),
       role: role.withEvolvable(
         auraRadius: raisedRole(EvolvableStat.auraRadius, role.auraRadius),
-        heal: raisedRole(EvolvableStat.heal, role.heal?.hp),
         relayRange: raisedRole(EvolvableStat.relayRange, role.relayRange),
         maxTotalWeight: raisedRole(
           EvolvableStat.maxTotalWeight,
           role.maxTotalWeight,
         ),
       ),
+      heal: heal?.withHp(raised(EvolvableStat.heal, heal.hp)),
     );
   }
 }
