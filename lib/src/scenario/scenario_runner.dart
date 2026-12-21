@@ -263,6 +263,7 @@ final class _Run {
             weather: scenario.weather,
             line: _line(distance),
             time: now,
+            targetCamouflageM: target.type.camouflageM,
           )) {
         _log(now, '${order.unit} cannot fire at ${order.target}');
         return;
@@ -310,6 +311,7 @@ final class _Run {
             weather: scenario.weather,
             line: _line((unit.x - target.x).abs()),
             time: now,
+            targetCamouflageM: target.type.camouflageM,
           );
       final seen = _units.values.any(
         (unit) => unit.spec.section == shooter.spec.section && sees(unit),

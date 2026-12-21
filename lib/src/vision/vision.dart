@@ -121,11 +121,12 @@ final class Vision {
   final TerrainData terrain;
 
   /// The effective vision, in metres, of an observer with [visionRange] on
-  /// [line] in [weather]:
-  /// `(visionRange + observeBonusM) × weather factor × terrain factor +
-  /// height bonus − forest metres × forest_vision_cost_per_m` (MAP-31 to
-  /// MAP-34, decision 184). The height bonus counts only when the observer
-  /// stands higher, up to `height_bonus_max_m`.
+  /// [line] in [weather], toward a target with [targetCamouflageM]:
+  /// `max(0, (visionRange + observeBonusM) × weather factor × terrain
+  /// factor + height bonus − target camouflage) − forest metres ×
+  /// forest_vision_cost_per_m` (MAP-31 to MAP-34, MAP-51, decisions 184,
+  /// 267). The height bonus counts only when the observer stands higher, up
+  /// to `height_bonus_max_m`.
   ///
   /// Throws an [ArgumentError] for a weather state or terrain type the
   /// tables do not have.
@@ -134,6 +135,7 @@ final class Vision {
     required String weather,
     required SightLine line,
     double observeBonusM = 0,
+    double targetCamouflageM = 0,
   }) {
     final weatherFactor =
         terrain.weather[weather] ??
@@ -150,10 +152,10 @@ final class Vision {
       rules.heightBonusMaxM,
       math.max(0, line.heightAboveTargetM) * rules.heightBonusMPerM,
     );
-    return (visionRange + observeBonusM) *
-            weatherFactor *
-            standing.visionFactor +
-        heightBonus -
+    final beforeCamouflage =
+        (visionRange + observeBonusM) * weatherFactor * standing.visionFactor +
+        heightBonus;
+    return math.max<double>(0, beforeCamouflage - targetCamouflageM) -
         line.forestCrossedM * rules.forestVisionCostPerM;
   }
 
@@ -185,13 +187,15 @@ final class Vision {
   };
 
   /// Whether an observer with [visionRange] sees the target of [line] in
-  /// [weather]: within its effective vision and with nothing on the line
-  /// that blocks it (MAP-34).
+  /// [weather]: within its effective vision toward a target with
+  /// [targetCamouflageM] and with nothing on the line that blocks it
+  /// (MAP-34, MAP-51). The ground has no camouflage (decision 246).
   bool sees({
     required double visionRange,
     required String weather,
     required SightLine line,
     double observeBonusM = 0,
+    double targetCamouflageM = 0,
   }) =>
       line.distanceM <=
           effectiveRange(
@@ -199,27 +203,32 @@ final class Vision {
             weather: weather,
             line: line,
             observeBonusM: observeBonusM,
+            targetCamouflageM: targetCamouflageM,
           ) &&
       !line.obstacles.any(blocks);
 
   /// Whether [unit], observing or not, sees the target of [line] in
-  /// [weather] at battle time [time].
+  /// [weather] at battle time [time]. An enemy target hides behind its
+  /// [targetCamouflageM]; a friend is seen with 0 (MAP-51).
   bool unitSees({
     required UnitType unit,
     required String weather,
     required SightLine line,
     required Duration time,
     Observation? observation,
+    double targetCamouflageM = 0,
   }) => sees(
     visionRange: unit.stats.visionRange,
     weather: weather,
     line: line,
     observeBonusM: observation?.bonusAt(time) ?? 0,
+    targetCamouflageM: targetCamouflageM,
   );
 
   /// Whether [unit] can fire [weapon] at the target of [line]: it sees the
-  /// target itself and the target is within the weapon's range (COMBAT-11,
-  /// MAP-30). What other units see does not count.
+  /// target itself, through the target's [targetCamouflageM], and the
+  /// target is within the weapon's range (COMBAT-11, MAP-30, MAP-51). What
+  /// other units see does not count.
   bool canFireAt({
     required UnitType unit,
     required WeaponType weapon,
@@ -227,6 +236,7 @@ final class Vision {
     required SightLine line,
     required Duration time,
     Observation? observation,
+    double targetCamouflageM = 0,
   }) =>
       line.distanceM <= weapon.rangeM &&
       unitSees(
@@ -235,6 +245,7 @@ final class Vision {
         line: line,
         time: time,
         observation: observation,
+        targetCamouflageM: targetCamouflageM,
       );
 
   /// Whether a section sees a target: one of its units does, each with its

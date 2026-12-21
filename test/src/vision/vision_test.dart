@@ -20,11 +20,13 @@ void main() {
     SightLine line, {
     String weather = 'clear',
     double observeBonusM = 0,
+    double targetCamouflageM = 0,
   }) => vision.effectiveRange(
     visionRange: 100,
     weather: weather,
     line: line,
     observeBonusM: observeBonusM,
+    targetCamouflageM: targetCamouflageM,
   );
 
   bool sees(SightLine line) =>
@@ -88,6 +90,28 @@ void main() {
 
       // (100 + 20) × 0.5 × 0.9 + 15 − 15.
       expect(range(line, weather: 'fog', observeBonusM: 20), closeTo(54, 1e-9));
+    });
+
+    test("MAP-51 the target's camouflage comes off after the weather, the "
+        'terrain and the height, before the forest', () {
+      expect(range(flat, weather: 'fog', targetCamouflageM: 10), 40);
+      expect(
+        range(
+          const SightLine(
+            distanceM: 50,
+            observerTerrain: 'grass',
+            heightAboveTargetM: 10,
+            forestCrossedM: 5,
+          ),
+          targetCamouflageM: 10,
+        ),
+        // 100 + 15 − 10 − 15.
+        90,
+      );
+    });
+
+    test('MAP-51 camouflage never takes the vision below 0', () {
+      expect(range(flat, targetCamouflageM: 150), 0);
     });
 
     test('rejects an unknown weather state or terrain type', () {
@@ -283,6 +307,23 @@ void main() {
       );
     });
 
+    test('MAP-51 COMBAT-11 a unit sees and fires at a camouflaged target '
+        'only within its vision less the camouflage', () {
+      final jeep = units.unitTypes['jeep']!;
+      bool canFire(double distanceM) => vision.canFireAt(
+        unit: jeep,
+        weapon: rifle,
+        weather: 'clear',
+        line: SightLine(distanceM: distanceM, observerTerrain: 'grass'),
+        time: Duration.zero,
+        targetCamouflageM: 30,
+      );
+
+      // The jeep sees 120 m: 90 m toward 30 m of camouflage.
+      expect(canFire(90), isTrue);
+      expect(canFire(91), isFalse);
+    });
+
     test('COMBAT-11 a unit does not fire beyond its weapon range', () {
       final scout = units.unitTypes['scout']!;
       final observation = Observation(
@@ -353,5 +394,24 @@ void main() {
       planVision.blocks(const ObjectObstacle('building', destroyed: true)),
       isFalse,
     );
+  });
+
+  test('decision 267 on the plan data a soldier sees an enemy soldier at '
+      '20 m and a tank at 30 m, in clear weather on flat grass', () {
+    final data = parsePlanData();
+    final planVision = Vision(data.terrain);
+    final soldier = data.units.unitTypes['soldier']!;
+    bool sees(String target, double distanceM) => planVision.unitSees(
+      unit: soldier,
+      weather: 'clear',
+      line: SightLine(distanceM: distanceM, observerTerrain: 'grass'),
+      time: Duration.zero,
+      targetCamouflageM: data.units.unitTypes[target]!.camouflageM,
+    );
+
+    expect(sees('soldier', 20), isTrue);
+    expect(sees('soldier', 21), isFalse);
+    expect(sees('tank', 30), isTrue);
+    expect(sees('tank', 31), isFalse);
   });
 }

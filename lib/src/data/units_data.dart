@@ -138,6 +138,7 @@ final class UnitType {
     this.heal,
     this.owner = UnitOwnership.ownSection,
     this.storagePlace,
+    this.camouflageM = 0,
   });
 
   /// The unit type's key in `units`, for example `soldier`.
@@ -191,6 +192,11 @@ final class UnitType {
   /// Whose storage place it is, when it is one (`storage_place`).
   final StoragePlaceRule? storagePlace;
 
+  /// Metres taken off the sight of an enemy that looks at it
+  /// (`camouflage_m`, MAP-51, decision 267); 0 when the file gives none.
+  /// It never evolves (Q-UNIT-35).
+  final double camouflageM;
+
   /// Whether it has the `flying` capability.
   bool get canFly => capabilities.contains(Capability.flying);
 
@@ -220,6 +226,7 @@ final class UnitType {
     heal: heal,
     owner: owner,
     storagePlace: storagePlace,
+    camouflageM: camouflageM,
   );
 }
 
@@ -793,6 +800,7 @@ UnitType _readUnitType(String id, DataReader unit) {
     heal: _readHeal(unit.optionalMap('role')),
     owner: _readOne(unit, 'owner', _owners) ?? UnitOwnership.ownSection,
     storagePlace: _readOne(unit, 'storage_place', _storagePlaces),
+    camouflageM: unit.optionalNumber('camouflage_m') ?? 0,
   );
 }
 

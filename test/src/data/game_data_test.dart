@@ -64,6 +64,52 @@ void main() {
       );
     });
 
+    group('decisions 266 and 267 (Q-CBT-45, Q-UNIT-35)', () {
+      UnitType unit(String id) => data.units.unitTypes[id]!;
+      WeaponType weapon(String id) => data.combat.weaponTypes[id]!;
+
+      test('a rifle shot costs 5 AP and reaches 30 m', () {
+        expect(weapon('rifle').apPerShot, 5);
+        expect(weapon('rifle').rangeM, 30);
+      });
+
+      test('a soldier with 30 AP fires 6 times, or moves 10 m and fires 4 '
+          'times', () {
+        final soldier = unit('soldier');
+        final shot = weapon(soldier.weapons.defaultWeapon!).apPerShot;
+
+        expect(soldier.stats.apMax, 30);
+        expect(soldier.stats.apMax ~/ shot, 6);
+        expect((soldier.stats.apMax - 10 * soldier.stats.apPerM) ~/ shot, 4);
+      });
+
+      test('the units on foot see 30 m and the scout 150 m', () {
+        for (final id in ['commander', 'soldier', 'engineer', 'medic']) {
+          expect(unit(id).stats.visionRange, 30, reason: id);
+        }
+        expect(unit('mortar').stats.visionRange, 30);
+        expect(unit('scout').stats.visionRange, 150);
+      });
+
+      test('the units on foot have 10 m of camouflage, the others none', () {
+        final onFoot = {
+          'commander',
+          'soldier',
+          'engineer',
+          'medic',
+          'mortar',
+          testUnitId,
+        };
+        for (final type in data.units.unitTypes.values) {
+          expect(
+            type.camouflageM,
+            onFoot.contains(type.id) ? 10 : 0,
+            reason: type.id,
+          );
+        }
+      });
+    });
+
     test('ECO-07 a bought unit arrives with 10 AP (decision 256)', () {
       expect(data.battle.purchase.arrivalAp, equals(10));
     });
@@ -460,6 +506,18 @@ void main() {
         final data = parseFixtures();
 
         expect(data.economy.priceOf(testUnitId), 0);
+      });
+
+      test('MAP-51 refuses a negative camouflage', () {
+        expect(
+          () => parseFixtures(units: {'camouflage_m: 10': 'camouflage_m: -1'}),
+          throwsDataError(
+            'units.yaml',
+            'units.commander.camouflage_m',
+            -1.0,
+            '0 or more',
+          ),
+        );
       });
 
       group('UNIT-35 HQ-50 checks every heal', () {

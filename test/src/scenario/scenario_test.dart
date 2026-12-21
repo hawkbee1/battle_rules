@@ -40,10 +40,10 @@ void main() {
 
       expect(
         report.summary.line,
-        'shots=90 hits=39 damage=194.40 deaths=0 spared=0 crushed=0 '
-        'ap_used=150.00',
+        'shots=53 hits=19 damage=128.80 deaths=1 spared=0 crushed=0 '
+        'ap_used=149.00',
       );
-      expect(report.events.last, 't=33.5s j1 fires at s1: miss');
+      expect(report.events.last, 't=33.4s s1 is at 0 HP: death');
     });
 
     test('a mortar with a radio-relayed target', () {
@@ -97,10 +97,12 @@ void main() {
       final report = play(
         _scenario(
           '  c1: { type: commander, team: red, position: 0 }\n'
-              '  s1: { type: soldier, team: blue, position: 50 }',
-          '  - { at_s: 0, order: fire, unit: s1, target: c1, shots: 15 }\n'
-              '  - { at_s: 30, order: fire, unit: c1, target: s1, shots: 15 }',
-          seed: 9,
+              '  j1: { type: jeep, team: red, position: 2 }\n'
+              '  s1: { type: soldier, team: blue, position: 15 }',
+          // The jeep wounds the soldier; the commander's rifle finishes it.
+          '  - { at_s: 0, order: fire, unit: j1, target: s1, shots: 15 }\n'
+              '  - { at_s: 30, order: fire, unit: c1, target: s1, shots: 6 }',
+          seed: 4,
         ),
       );
 

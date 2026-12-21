@@ -34,6 +34,7 @@ void validateGameData({
   _checkApMax(units, battle.ap.max);
   _checkRecoveryDelay(battle.ap);
   _checkHeals(units);
+  _checkCamouflage(units);
   _checkOnePerTeam(units, combat.zeroHp);
   _checkProjectileSpeeds(combat);
   _checkCraterWeapons(combat);
@@ -222,6 +223,21 @@ void _checkApMax(UnitsData units, double max) {
         'units.${unit.id}.base.ap_max',
         unit.stats.apMax,
         'differs from $battleFile ap.max $max',
+      );
+    }
+  }
+}
+
+/// MAP-51, decision 267: camouflage takes metres off an enemy's sight, so
+/// it is never negative.
+void _checkCamouflage(UnitsData units) {
+  for (final unit in units.unitTypes.values) {
+    if (unit.camouflageM < 0) {
+      _fail(
+        unitsFile,
+        'units.${unit.id}.camouflage_m',
+        unit.camouflageM,
+        'must be 0 or more',
       );
     }
   }

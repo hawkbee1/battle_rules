@@ -152,6 +152,17 @@ void main() {
       expect(evolved.heal, isNull);
     });
 
+    test('Q-UNIT-35 evolving keeps the camouflage, which never evolves', () {
+      final commander = type('commander');
+      final evolved = evolution.evolve(
+        commander,
+        SkillTree({EvolvableStat.hp: 1}),
+      );
+
+      expect(evolved.camouflageM, 10);
+      expect(EvolvableStat.byKey('camouflage_m'), isNull);
+    });
+
     test('rejects a tree with a stat off the type tree', () {
       expect(
         () => evolution.evolve(

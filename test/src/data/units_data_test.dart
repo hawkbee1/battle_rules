@@ -54,6 +54,10 @@ void main() {
       expect(jeep.actions, {UnitAction.capture, UnitAction.push});
     });
 
+    test('MAP-51 reads the camouflage of a unit type', () {
+      expect(units.unitTypes['commander']!.camouflageM, 10);
+    });
+
     test('reads the defaults of a unit type without role or flags', () {
       final jeep = units.unitTypes['jeep']!;
 
@@ -70,6 +74,7 @@ void main() {
       expect(jeep.movement.unitInPath, UnitInPath.stopsBefore);
       expect(jeep.movement.fallCrushes, isFalse);
       expect(jeep.storagePlace, isNull);
+      expect(jeep.camouflageM, 0);
       expect(jeep.life.countsInSectionCap, isTrue);
       expect(jeep.life.storable, isTrue);
       expect(jeep.life.healable, isTrue);

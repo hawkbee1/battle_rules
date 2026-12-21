@@ -14,6 +14,7 @@ units:
     actions: [capture, push]
     role: { aura_radius: 25 }
     permadeath: false
+    camouflage_m: 10
   engineer:
     category: engineer
     base_power: 10  # added to the sum of a section\'s power (SOC-05); placeholder
